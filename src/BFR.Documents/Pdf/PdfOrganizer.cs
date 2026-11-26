@@ -3,8 +3,8 @@ namespace BFR.Documents.Pdf;
 using BFR.Core;
 using BFR.Documents.Abstractions;
 using BFR.Documents.Office;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 /// <summary>Represents a single page reference from a source PDF (1-based page number) with optional rotation.</summary>
 public sealed record PdfPageInstruction(

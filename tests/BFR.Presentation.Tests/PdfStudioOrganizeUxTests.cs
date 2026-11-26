@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using BFR.Core;
 using BFR.Core.Licensing;
 using BFR.Presentation.Studios;
-using PdfSharpCore.Pdf;
+using PdfSharp.Pdf;
 using Xunit;
 
 public sealed class PdfStudioOrganizeUxTests : IDisposable

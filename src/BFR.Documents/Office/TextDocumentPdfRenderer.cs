@@ -7,9 +7,9 @@ using ClosedXML.Excel;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using PdfSharpCore;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 
 public sealed record TextPdfRenderOptions(
     bool Landscape = false,
@@ -20,7 +20,7 @@ public sealed record TextPdfRenderOptions(
 
 /// <summary>
 /// 100% Offline pure-.NET renderer for Markdown, TXT, CSV, and basic DOCX/XLSX/PPTX → PDF
-/// using Markdig + PdfSharpCore + Unicode/Vietnamese <see cref="PdfFontResolver"/>.
+/// using Markdig + PdfSharp + Unicode/Vietnamese <see cref="PdfFontResolver"/>.
 /// </summary>
 public sealed class TextDocumentPdfRenderer
 {
@@ -63,12 +63,12 @@ public sealed class TextDocumentPdfRenderer
             doc.Info.Title = Path.GetFileNameWithoutExtension(inputPath);
 
             var margin = Math.Max(20, options.MarginPoints);
-            var bodyFont = new XFont("Segoe UI", options.BaseFontSize, XFontStyle.Regular);
-            var boldFont = new XFont("Segoe UI", options.BaseFontSize, XFontStyle.Bold);
-            var h1Font = new XFont("Segoe UI", options.BaseFontSize * 1.7, XFontStyle.Bold);
-            var h2Font = new XFont("Segoe UI", options.BaseFontSize * 1.35, XFontStyle.Bold);
-            var h3Font = new XFont("Segoe UI", options.BaseFontSize * 1.15, XFontStyle.Bold);
-            var codeFont = new XFont("Consolas", Math.Max(8.5, options.BaseFontSize - 1.0), XFontStyle.Regular);
+            var bodyFont = new XFont("Segoe UI", options.BaseFontSize, XFontStyleEx.Regular);
+            var boldFont = new XFont("Segoe UI", options.BaseFontSize, XFontStyleEx.Bold);
+            var h1Font = new XFont("Segoe UI", options.BaseFontSize * 1.7, XFontStyleEx.Bold);
+            var h2Font = new XFont("Segoe UI", options.BaseFontSize * 1.35, XFontStyleEx.Bold);
+            var h3Font = new XFont("Segoe UI", options.BaseFontSize * 1.15, XFontStyleEx.Bold);
+            var codeFont = new XFont("Consolas", Math.Max(8.5, options.BaseFontSize - 1.0), XFontStyleEx.Regular);
 
             var brush = XBrushes.Black;
             var subtleBrush = new XSolidBrush(XColor.FromArgb(255, 80, 80, 80));
@@ -133,6 +133,7 @@ public sealed class TextDocumentPdfRenderer
                 gfx.Dispose();
             }
 
+            var pagesProcessed = doc.PageCount;
             doc.Save(tempOut);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, options.RecordJournal, options.JournalDir);
             tempOut = string.Empty;
@@ -141,7 +142,7 @@ public sealed class TextDocumentPdfRenderer
                 outputPath: finalOut,
                 inputBytes: inputBytes,
                 outputBytes: DocumentSafety.SafeFileLength(finalOut),
-                pagesProcessed: doc.PageCount,
+                pagesProcessed: pagesProcessed,
                 usedSnapshotCopy: usedSnapshot,
                 journalPath: journal);
         }

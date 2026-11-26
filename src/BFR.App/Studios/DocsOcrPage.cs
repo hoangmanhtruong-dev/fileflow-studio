@@ -97,20 +97,6 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
     private Image? _ocrSourcePreview;
     private TextBox? _ocrTextBox;
     private TextBlock? _ocrWordCountText;
-    private StackPanel? _offlineOcrPanel;
-    private StackPanel? _aiOcrPanel;
-    private Border? _ocrCropBadge;
-    private TextBlock? _ocrCropBadgeText;
-    private TextBlock? _aiTestStatusText;
-    private bool _initializingAiUi;
-
-    // AI Deep OCR persisted state
-    private AiOcrPreset _aiPreset = AiOcrPreset.UnlimitedOcr2Sglang;
-    private string _aiBaseUrl = "http://127.0.0.1:10000";
-    private string _aiModel = "Unlimited-OCR-2";
-    private string _aiApiKey = string.Empty;
-    private int _aiWindowSize = 4;
-
     private bool IsVi => string.Equals(Loc.Current, "vi", StringComparison.OrdinalIgnoreCase);
 
     public DocsOcrPage(
@@ -873,45 +859,6 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
 
         var controls = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
 
-        // 1. Engine Switcher (Offline Windows OCR vs AI Deep OCR [PRO])
-        var engineTrack = new Border
-        {
-            Style = S("BfrSegmentedTrack"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, 0, 8)
-        };
-        var engineStack = new StackPanel { Orientation = Orientation.Horizontal };
-        var rbOffline = new RadioButton
-        {
-            Content = TryLoc("OcrEngineOffline", "Offline (Windows OCR)"),
-            GroupName = "OcrEngineModes",
-            Style = S("BfrSegmentedItem"),
-            IsChecked = _vm.OcrEngine == OcrEngineMode.OfflineWindows
-        };
-        rbOffline.Checked += (_, _) =>
-        {
-            _vm.OcrEngine = OcrEngineMode.OfflineWindows;
-            UpdateOcrEngineVisibility();
-        };
-        var aiLabel = TryLoc("OcrEngineAiDeep", "AI Deep OCR") + (!_license.Status.IsPro ? " [PRO]" : string.Empty);
-        var rbAi = new RadioButton
-        {
-            Content = aiLabel,
-            GroupName = "OcrEngineModes",
-            Style = S("BfrSegmentedItem"),
-            IsChecked = _vm.OcrEngine == OcrEngineMode.AiDeepOcr
-        };
-        rbAi.Checked += (_, _) =>
-        {
-            _vm.OcrEngine = OcrEngineMode.AiDeepOcr;
-            UpdateOcrEngineVisibility();
-        };
-        engineStack.Children.Add(rbOffline);
-        engineStack.Children.Add(rbAi);
-        engineTrack.Child = engineStack;
-        controls.Children.Add(engineTrack);
-
-        // 2. Smart Structure CheckBox (persisted to SettingsStore)
         var chkStructured = new CheckBox
         {
             Content = TryLoc("OcrStructuredLayout", "Cấu trúc thông minh (Tiêu đề · Bảng · Nối đoạn)"),
@@ -933,7 +880,6 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
         controls.Children.Add(chkStructured);
 
         // 3. Offline Windows OCR Panel
-        _offlineOcrPanel = new StackPanel();
         var topRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
 
         _ocrLangCombo = new ComboBox { Width = 200, Margin = new Thickness(0, 0, 8, 4) };
@@ -965,7 +911,7 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
         searchablePdfBtn.Click += async (_, _) => await RunOcrAsync(OcrOutputFormat.SearchablePdf, saveToFile: true);
         topRow.Children.Add(searchablePdfBtn);
 
-        _offlineOcrPanel.Children.Add(topRow);
+        controls.Children.Add(topRow);
 
         // Missing Language Pack banner
         var missingDock = new DockPanel { LastChildFill = true };
@@ -976,35 +922,7 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
         missingDock.Children.Add(new TextBlock { Text = TryLoc("EdgeMissingOcrLangMsg", "Chưa cài gói nhận diện ngôn ngữ OCR trên Windows."), Style = S("BfrCaptionText"), Foreground = Res<Brush>("BfrFg"), VerticalAlignment = VerticalAlignment.Center });
         _missingLangBanner = new Border { Background = Res<Brush>("BfrWarnSoft"), BorderBrush = Res<Brush>("BfrWarn"), BorderThickness = new Thickness(4, 1, 1, 1), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 0, 8), Child = missingDock };
         UpdateOcrLanguageBanner();
-        _offlineOcrPanel.Children.Add(_missingLangBanner);
-        controls.Children.Add(_offlineOcrPanel);
-
-        // 4. AI Deep OCR Configuration Card (Opt-in)
-        _aiOcrPanel = BuildAiOcrConfigPanel();
-        controls.Children.Add(_aiOcrPanel);
-
-        // 5. Cropped figures/charts badge (shown when AI Deep OCR detects image/figure/chart/seal regions)
-        _ocrCropBadgeText = new TextBlock
-        {
-            Style = S("BfrCaptionText"),
-            Foreground = Res<Brush>("BfrFg"),
-            TextWrapping = TextWrapping.Wrap
-        };
-        _ocrCropBadge = new Border
-        {
-            Background = Res<Brush>("BfrOkSoft"),
-            BorderBrush = Res<Brush>("BfrOk"),
-            BorderThickness = new Thickness(4, 1, 1, 1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(10, 6, 10, 6),
-            Margin = new Thickness(0, 0, 0, 6),
-            Child = _ocrCropBadgeText,
-            Visibility = Visibility.Collapsed
-        };
-        controls.Children.Add(_ocrCropBadge);
-
-        UpdateOcrEngineVisibility();
-        UpdateOcrCropBadge();
+        controls.Children.Add(_missingLangBanner);
 
         DockPanel.SetDock(controls, Dock.Top);
         rightDock.Children.Add(controls);
@@ -1098,264 +1016,18 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
             : Visibility.Visible;
     }
 
-    private void UpdateOcrEngineVisibility()
-    {
-        if (_offlineOcrPanel is not null)
-            _offlineOcrPanel.Visibility = _vm.OcrEngine == OcrEngineMode.OfflineWindows ? Visibility.Visible : Visibility.Collapsed;
-        if (_aiOcrPanel is not null)
-            _aiOcrPanel.Visibility = _vm.OcrEngine == OcrEngineMode.AiDeepOcr ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void UpdateOcrCropBadge()
-    {
-        if (_ocrCropBadge is null || _ocrCropBadgeText is null) return;
-        var count = _vm.LastCropRegions.Count;
-        if (count > 0)
-        {
-            _ocrCropBadgeText.Text = string.Format(
-                TryLoc("OcrCropRegionsBadge", "🖼 Phát hiện {0} hình/biểu đồ — sẽ tự cắt vào assets/ khi lưu .md"),
-                count);
-            _ocrCropBadge.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            _ocrCropBadge.Visibility = Visibility.Collapsed;
-        }
-    }
-
-    private StackPanel BuildAiOcrConfigPanel()
-    {
-        _initializingAiUi = true;
-        var wrapper = new StackPanel();
-
-        var configCard = new Border
-        {
-            Background = Res<Brush>("BfrGlassFill"),
-            BorderBrush = Res<Brush>("BfrGlassRim"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(12, 10, 12, 10),
-            Margin = new Thickness(0, 0, 0, 8)
-        };
-        var cardStack = new StackPanel();
-
-        // Opt-in privacy notice
-        cardStack.Children.Add(new TextBlock
-        {
-            Text = TryLoc("OcrAiPrivacyNotice",
-                "Opt-in: Tệp chỉ gửi tới máy chủ bạn tự cấu hình (localhost SGLang/Ollama hoặc API riêng). API Key được mã hoá cục bộ bằng Windows DPAPI."),
-            FontSize = 11,
-            Foreground = Res<Brush>("BfrFg2"),
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 8)
-        });
-
-        var formGrid = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-        formGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        formGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-        formGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        formGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        formGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(6) });
-        formGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        // Base URL & Model boxes declared first so Preset selection can update them
-        var baseUrlBox = new TextBox
-        {
-            Style = S("BfrTextField"),
-            Text = _aiBaseUrl,
-            FontSize = 12
-        };
-        var modelBox = new TextBox
-        {
-            Style = S("BfrTextField"),
-            Text = _aiModel,
-            FontSize = 12
-        };
-        baseUrlBox.Named("Địa chỉ máy chủ AI", "AI server address");
-        modelBox.Named("Tên mô hình AI", "AI model name");
-        var apiKeyBox = new PasswordBox
-        {
-            Password = _aiApiKey,
-            Background = Res<Brush>("BfrSurface1"),
-            Foreground = Res<Brush>("BfrFg"),
-            BorderBrush = Res<Brush>("BfrLine"),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(8, 5, 8, 5),
-            FontSize = 12
-        };
-
-        // Row 0, Col 0: Preset ComboBox
-        var presetPanel = new StackPanel();
-        presetPanel.Children.Add(new TextBlock { Text = TryLoc("OcrAiPresetLabel", "Cấu hình nhanh"), FontSize = 11, Foreground = Res<Brush>("BfrFg2"), Margin = new Thickness(0, 0, 0, 3) });
-        var presetCombo = new ComboBox { FontSize = 12 };
-        foreach (var (preset, label) in new[]
-        {
-            (AiOcrPreset.UnlimitedOcr2Sglang, TryLoc("OcrAiPresetSglang", "Unlimited-OCR-2 (SGLang)")),
-            (AiOcrPreset.OllamaLocal, TryLoc("OcrAiPresetOllama", "Ollama Local")),
-            (AiOcrPreset.OpenAiCompatible, TryLoc("OcrAiPresetOpenAi", "OpenAI / Gemini API"))
-        })
-        {
-            presetCombo.Items.Add(new ComboBoxItem
-            {
-                Content = label,
-                Tag = preset,
-                IsSelected = preset == _aiPreset
-            });
-        }
-        presetCombo.Named(TryLoc("OcrAiPresetLabel", "Cấu hình nhanh"));
-        presetCombo.SelectionChanged += (_, _) =>
-        {
-            if (_initializingAiUi) return;
-            if (presetCombo.SelectedItem is ComboBoxItem { Tag: AiOcrPreset selected })
-            {
-                _aiPreset = selected;
-                var def = AiVisionOcrClient.DefaultFor(selected);
-                _aiBaseUrl = def.BaseUrl;
-                _aiModel = def.ModelName;
-                _initializingAiUi = true;
-                baseUrlBox.Text = _aiBaseUrl;
-                modelBox.Text = _aiModel;
-                _initializingAiUi = false;
-                SaveOcrSettings();
-            }
-        };
-        presetPanel.Children.Add(presetCombo);
-        Grid.SetRow(presetPanel, 0);
-        Grid.SetColumn(presetPanel, 0);
-        formGrid.Children.Add(presetPanel);
-
-        // Row 0, Col 2: Model Name
-        var modelPanel = new StackPanel();
-        modelPanel.Children.Add(new TextBlock { Text = TryLoc("OcrAiModelLabel", "Tên Model"), FontSize = 11, Foreground = Res<Brush>("BfrFg2"), Margin = new Thickness(0, 0, 0, 3) });
-        modelBox.TextChanged += (_, _) =>
-        {
-            if (_initializingAiUi) return;
-            _aiModel = modelBox.Text;
-            SaveOcrSettings();
-        };
-        modelPanel.Children.Add(modelBox);
-        Grid.SetRow(modelPanel, 0);
-        Grid.SetColumn(modelPanel, 2);
-        formGrid.Children.Add(modelPanel);
-
-        // Row 2, Col 0: Base URL
-        var urlPanel = new StackPanel();
-        urlPanel.Children.Add(new TextBlock { Text = TryLoc("OcrAiBaseUrlLabel", "Base URL"), FontSize = 11, Foreground = Res<Brush>("BfrFg2"), Margin = new Thickness(0, 0, 0, 3) });
-        baseUrlBox.TextChanged += (_, _) =>
-        {
-            if (_initializingAiUi) return;
-            _aiBaseUrl = baseUrlBox.Text;
-            SaveOcrSettings();
-        };
-        urlPanel.Children.Add(baseUrlBox);
-        Grid.SetRow(urlPanel, 2);
-        Grid.SetColumn(urlPanel, 0);
-        formGrid.Children.Add(urlPanel);
-
-        // Row 2, Col 2: API Key (PasswordBox protected via DPAPI)
-        var keyPanel = new StackPanel();
-        keyPanel.Children.Add(new TextBlock { Text = TryLoc("OcrAiApiKeyLabel", "API Key (tuỳ chọn)"), FontSize = 11, Foreground = Res<Brush>("BfrFg2"), Margin = new Thickness(0, 0, 0, 3) });
-        apiKeyBox.Named("Khoá API", "API key");
-        apiKeyBox.PasswordChanged += (_, _) =>
-        {
-            if (_initializingAiUi) return;
-            _aiApiKey = apiKeyBox.Password;
-            SaveOcrSettings();
-        };
-        keyPanel.Children.Add(apiKeyBox);
-        Grid.SetRow(keyPanel, 2);
-        Grid.SetColumn(keyPanel, 2);
-        formGrid.Children.Add(keyPanel);
-
-        cardStack.Children.Add(formGrid);
-
-        // Action Row: Run AI Deep OCR + Test Connection + Inline status
-        var actionRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var runAiBtn = new Button
-        {
-            Content = TryLoc("OcrAiRunButton", "Chạy AI Deep OCR"),
-            Style = S("BfrPrimaryButton"),
-            Padding = new Thickness(14, 7, 14, 7),
-            Margin = new Thickness(0, 0, 8, 4),
-            IsEnabled = _vm.InputFiles.Count > 0
-        };
-        runAiBtn.Click += async (_, _) => await RunAiOcrAsync();
-        actionRow.Children.Add(runAiBtn);
-
-        var testBtn = new Button
-        {
-            Content = TryLoc("OcrAiTestConnection", "Kiểm tra kết nối"),
-            Style = S("BfrSecondaryButton"),
-            Padding = new Thickness(12, 7, 12, 7),
-            Margin = new Thickness(0, 0, 8, 4)
-        };
-        _aiTestStatusText = new TextBlock
-        {
-            Style = S("BfrCaptionText"),
-            VerticalAlignment = VerticalAlignment.Center,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 4)
-        };
-        testBtn.Click += async (_, _) =>
-        {
-            testBtn.IsEnabled = false;
-            _aiTestStatusText.Foreground = Res<Brush>("BfrFg2");
-            _aiTestStatusText.Text = TryLoc("OcrAiTesting", "Đang kiểm tra…");
-            try
-            {
-                var (ok, msg) = await _vm.TestAiOcrConnectionAsync(BuildCurrentAiOcrConfig());
-                _aiTestStatusText.Foreground = Res<Brush>(ok ? "BfrOk" : "BfrBad");
-                _aiTestStatusText.Text = ok ? $"✓ {msg}" : $"✕ {msg}";
-            }
-            catch (Exception ex)
-            {
-                _aiTestStatusText.Foreground = Res<Brush>("BfrBad");
-                _aiTestStatusText.Text = $"✕ {ex.Message}";
-            }
-            finally
-            {
-                testBtn.IsEnabled = true;
-            }
-        };
-        actionRow.Children.Add(testBtn);
-        actionRow.Children.Add(_aiTestStatusText);
-
-        cardStack.Children.Add(actionRow);
-        configCard.Child = cardStack;
-        wrapper.Children.Add(configCard);
-
-        _initializingAiUi = false;
-        return wrapper;
-    }
-
     private void LoadOcrSettings()
     {
         var s = SettingsStore.Load();
         _vm.UseStructuredLayout = s.OcrStructuredLayout;
-        _aiPreset = Enum.TryParse<AiOcrPreset>(s.AiOcrPreset, out var parsed)
-            ? parsed
-            : AiOcrPreset.UnlimitedOcr2Sglang;
-        var def = AiVisionOcrClient.DefaultFor(_aiPreset);
-        _aiBaseUrl = string.IsNullOrWhiteSpace(s.AiOcrBaseUrl) ? def.BaseUrl : s.AiOcrBaseUrl;
-        _aiModel = string.IsNullOrWhiteSpace(s.AiOcrModel) ? def.ModelName : s.AiOcrModel;
-        _aiApiKey = SecretProtector.Unprotect(s.AiOcrEncryptedApiKey);
-        _aiWindowSize = s.AiOcrWindowSize > 0 ? s.AiOcrWindowSize : 4;
     }
 
     private void SaveOcrSettings()
     {
         var s = SettingsStore.Load();
         s.OcrStructuredLayout = _vm.UseStructuredLayout;
-        s.AiOcrPreset = _aiPreset.ToString();
-        s.AiOcrBaseUrl = _aiBaseUrl;
-        s.AiOcrModel = _aiModel;
-        s.AiOcrEncryptedApiKey = SecretProtector.Protect(_aiApiKey);
-        s.AiOcrWindowSize = _aiWindowSize;
         SettingsStore.Save(s);
     }
-
-    private AiOcrConfig BuildCurrentAiOcrConfig() =>
-        new(_aiPreset, _aiBaseUrl.Trim(), _aiModel.Trim(), string.IsNullOrWhiteSpace(_aiApiKey) ? null : _aiApiKey, _aiWindowSize);
 
     // =========================================================================
     // HELPERS & OPERATIONS
@@ -1720,7 +1392,6 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
             var res = await _vm.RunOcrAsync(outPath, format, ct: ct);
             if (_ocrTextBox is not null) _ocrTextBox.Text = _vm.ExtractedText;
             UpdateOcrWordCount();
-            UpdateOcrCropBadge();
 
             if (res.Success)
             {
@@ -1744,35 +1415,6 @@ public sealed class DocsOcrPage : PageBase, IMacShellContent
             {
                 ShowAlert(AlertSeverity.Error,
                     IsVi ? "OCR không thành công" : "OCR failed",
-                    DocumentErrorLocalizer.Format(res.ErrorCode, res.Message ?? _vm.StatusMessage, IsVi));
-            }
-        });
-    }
-
-    private async Task RunAiOcrAsync()
-    {
-        if (_vm.InputFiles.Count == 0) return;
-        SaveOcrSettings();
-
-        await ExecuteAsync(IsVi ? "Đang nhận diện sâu bằng AI Deep OCR…" : "Running AI Deep OCR…", async ct =>
-        {
-            var res = await _vm.RunAiOcrAsync(BuildCurrentAiOcrConfig(), ct);
-            if (_ocrTextBox is not null) _ocrTextBox.Text = _vm.ExtractedText;
-            UpdateOcrWordCount();
-            UpdateOcrCropBadge();
-
-            if (res.Success)
-            {
-                ShowAlert(AlertSeverity.Info, IsVi ? "AI Deep OCR hoàn tất" : "AI Deep OCR completed", LocalizeSummary(res.Message));
-            }
-            else if (_vm.ShowUpgradePrompt)
-            {
-                _requestUpgrade(_vm.UpgradeRequiredFeature);
-            }
-            else
-            {
-                ShowAlert(AlertSeverity.Error,
-                    IsVi ? "AI Deep OCR không thành công" : "AI Deep OCR failed",
                     DocumentErrorLocalizer.Format(res.ErrorCode, res.Message ?? _vm.StatusMessage, IsVi));
             }
         });

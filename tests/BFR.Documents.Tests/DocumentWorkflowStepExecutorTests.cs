@@ -4,7 +4,7 @@ using BFR.Core;
 using BFR.Core.Licensing;
 using BFR.Core.WatchFolder;
 using BFR.Documents.Workflow;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf.IO;
 using Xunit;
 
 /// <summary>

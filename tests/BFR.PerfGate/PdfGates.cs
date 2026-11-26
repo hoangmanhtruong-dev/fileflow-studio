@@ -2,8 +2,8 @@ namespace BFR.PerfGate;
 
 using System.Diagnostics;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using static BFR.PerfGate.Program;
 
 /// <summary>
@@ -34,7 +34,7 @@ internal static class PdfGates
     {
         PdfFontResolver.EnsureRegistered();
         using var doc = new PdfDocument();
-        var font = new XFont("Segoe UI", 14, XFontStyle.Regular);
+        var font = new XFont("Segoe UI", 14, XFontStyleEx.Regular);
         for (var i = 1; i <= pages; i++)
         {
             var page = doc.AddPage();

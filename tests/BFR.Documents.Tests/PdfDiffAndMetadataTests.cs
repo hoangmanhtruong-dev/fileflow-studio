@@ -6,8 +6,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using BFR.Core;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Xunit;
 
 public sealed class PdfDiffAndMetadataTests : IDisposable
@@ -33,7 +33,7 @@ public sealed class PdfDiffAndMetadataTests : IDisposable
         if (title is not null) doc.Info.Title = title;
         if (author is not null) doc.Info.Author = author;
 
-        var font = new XFont("Segoe UI", 12, XFontStyle.Regular);
+        var font = new XFont("Segoe UI", 12, XFontStyleEx.Regular);
         foreach (var text in pageTexts)
         {
             var page = doc.AddPage();

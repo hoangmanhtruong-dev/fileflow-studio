@@ -12,7 +12,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Drawing;
+using PdfSharp.Drawing;
 using UglyToad.PdfPig.Exceptions;
 using WinPdf = Windows.Data.Pdf;
 using WinStreams = Windows.Storage.Streams;
@@ -56,7 +56,7 @@ public sealed record PdfDiffReport(
 /// <summary>
 /// Pure C# PDF Visual &amp; Text Diff engine built on PdfPig (Apache-2.0) + Windows.Data.Pdf (WinRT).
 /// Compares two PDF documents page-by-page (line-level LCS text diff + pixel-level visual overlay)
-/// and exports a shareable PDF Diff Report via PdfSharpCore.
+/// and exports a shareable PDF Diff Report via PdfSharp.
 /// </summary>
 public sealed class PdfDiffService
 {
@@ -224,17 +224,17 @@ public sealed class PdfDiffService
         try
         {
             PdfFontResolver.EnsureRegistered();
-            using var doc = new PdfSharpCore.Pdf.PdfDocument();
+            using var doc = new PdfSharp.Pdf.PdfDocument();
             doc.Info.Title = $"PDF Diff Report: {Path.GetFileName(report.LeftPath)} vs {Path.GetFileName(report.RightPath)}";
 
             // Cover / Summary page
             var summaryPage = doc.AddPage();
-            summaryPage.Size = PdfSharpCore.PageSize.A4;
+            summaryPage.Size = PdfSharp.PageSize.A4;
             using (var gfx = XGraphics.FromPdfPage(summaryPage))
             {
-                var titleFont = new XFont("Segoe UI", 18, XFontStyle.Bold);
-                var headerFont = new XFont("Segoe UI", 11, XFontStyle.Bold);
-                var bodyFont = new XFont("Segoe UI", 10, XFontStyle.Regular);
+                var titleFont = new XFont("Segoe UI", 18, XFontStyleEx.Bold);
+                var headerFont = new XFont("Segoe UI", 11, XFontStyleEx.Bold);
+                var bodyFont = new XFont("Segoe UI", 10, XFontStyleEx.Regular);
                 var mutedBrush = new XSolidBrush(XColor.FromArgb(100, 116, 139));
                 var darkBrush = new XSolidBrush(XColor.FromArgb(15, 23, 42));
                 var accentBrush = new XSolidBrush(XColor.FromArgb(37, 99, 235));
@@ -276,11 +276,11 @@ public sealed class PdfDiffService
             {
                 ct.ThrowIfCancellationRequested();
                 var detailPage = doc.AddPage();
-                detailPage.Size = PdfSharpCore.PageSize.A4;
+                detailPage.Size = PdfSharp.PageSize.A4;
 
                 using var gfx = XGraphics.FromPdfPage(detailPage);
-                var headerFont = new XFont("Segoe UI", 12, XFontStyle.Bold);
-                var bodyFont = new XFont("Segoe UI", 9, XFontStyle.Regular);
+                var headerFont = new XFont("Segoe UI", 12, XFontStyleEx.Bold);
+                var bodyFont = new XFont("Segoe UI", 9, XFontStyleEx.Regular);
                 var darkBrush = new XSolidBrush(XColor.FromArgb(15, 23, 42));
 
                 gfx.DrawString(
@@ -293,7 +293,8 @@ public sealed class PdfDiffService
                 if (pageDiff.DiffOverlayPng is { Length: > 0 })
                 {
                     using var imgStream = new MemoryStream(pageDiff.DiffOverlayPng);
-                    using var xImg = XImage.FromStream(() => new MemoryStream(pageDiff.DiffOverlayPng));
+                    using var imageStream = new MemoryStream(pageDiff.DiffOverlayPng);
+                    using var xImg = XImage.FromStream(imageStream);
                     var maxW = detailPage.Width.Point - 72;
                     var maxH = detailPage.Height.Point - 96;
                     var scale = Math.Min(maxW / xImg.PointWidth, maxH / xImg.PointHeight);

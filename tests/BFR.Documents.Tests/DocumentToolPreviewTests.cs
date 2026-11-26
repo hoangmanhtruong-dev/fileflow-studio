@@ -3,7 +3,7 @@ namespace BFR.Documents.Tests;
 using BFR.Core;
 using BFR.Core.Licensing;
 using BFR.Presentation.Tools;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf.IO;
 using Xunit;
 
 /// <summary>

@@ -3,7 +3,7 @@ namespace BFR.Documents.Tests;
 using System.Text;
 using BFR.Documents.Abstractions;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Pdf;
+using PdfSharp.Pdf;
 using Xunit;
 
 /// <summary>

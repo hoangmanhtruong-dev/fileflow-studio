@@ -1,8 +1,8 @@
 namespace BFR.Documents.Pdf;
 
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf.IO;
 
 public enum WatermarkLayout
 {
@@ -102,7 +102,7 @@ public sealed class PdfStampService
             var (r, g, b) = ParseHexColor(options.ColorHex);
             var brush = new XSolidBrush(XColor.FromArgb(alpha, r, g, b));
             var fontName = string.IsNullOrWhiteSpace(options.FontFamily) ? "Segoe UI" : options.FontFamily;
-            var font = new XFont(fontName, Math.Clamp(options.FontSize, 8, 180), XFontStyle.Bold);
+            var font = new XFont(fontName, Math.Clamp(options.FontSize, 8, 180), XFontStyleEx.Bold);
 
             XImage? wmImage = null;
             if (!string.IsNullOrWhiteSpace(options.ImagePath) && File.Exists(options.ImagePath))
@@ -156,6 +156,7 @@ public sealed class PdfStampService
                 wmImage?.Dispose();
             }
 
+            var pagesProcessed = doc.PageCount;
             doc.Save(tempOut);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, options.RecordJournal, options.JournalDir);
             tempOut = string.Empty;
@@ -164,7 +165,7 @@ public sealed class PdfStampService
                 outputPath: finalOut,
                 inputBytes: inputBytes,
                 outputBytes: DocumentSafety.SafeFileLength(finalOut),
-                pagesProcessed: doc.PageCount,
+                pagesProcessed: pagesProcessed,
                 usedSnapshotCopy: usedSnapshot,
                 journalPath: journal);
         }
@@ -222,7 +223,7 @@ public sealed class PdfStampService
                 : PdfReader.Open(readable, options.Password, PdfDocumentOpenMode.Modify);
 
             var fontName = string.IsNullOrWhiteSpace(options.FontFamily) ? "Segoe UI" : options.FontFamily;
-            var font = new XFont(fontName, Math.Clamp(options.FontSize, 6, 48), XFontStyle.Regular);
+            var font = new XFont(fontName, Math.Clamp(options.FontSize, 6, 48), XFontStyleEx.Regular);
             var (r, g, b) = ParseHexColor(options.ColorHex);
             var brush = new XSolidBrush(XColor.FromArgb(235, r, g, b));
             var total = doc.PageCount;

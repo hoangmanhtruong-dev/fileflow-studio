@@ -4,9 +4,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BFR.Core;
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.Advanced;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
+using PdfSharp.Pdf.IO;
 
 public enum PdfCompressionPreset
 {
@@ -153,14 +153,15 @@ public sealed class PdfCompressor
             var effectiveDpi = maxDpi > 0 ? Math.Max(avgDpi, (int)Math.Round(maxDpi * 0.85)) : 0;
 
             // Real in-memory dry-run for lossless baseline (both with & without metadata)
-            doc.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
-            doc.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Automatic;
-            doc.Options.CompressContentStreams = true;
-            doc.Options.NoCompression = false;
+            ConfigureLosslessSave(doc);
+            using var stripped = string.IsNullOrEmpty(password)
+                ? PdfReader.Open(readable, PdfDocumentOpenMode.Modify)
+                : PdfReader.Open(readable, password, PdfDocumentOpenMode.Modify);
+            ConfigureLosslessSave(stripped);
+            StripDocumentMetadata(stripped);
 
-            long losslessKeepMetaBytes = MeasureInMemorySave(doc, sourceBytes);
-            StripDocumentMetadata(doc);
-            long losslessStripMetaBytes = MeasureInMemorySave(doc, sourceBytes);
+            var losslessKeepMetaBytes = MeasureInMemorySave(doc, sourceBytes);
+            var losslessStripMetaBytes = MeasureInMemorySave(stripped, sourceBytes);
 
             var baselineBytes = stripMetadata ? losslessStripMetaBytes : losslessKeepMetaBytes;
 
@@ -270,17 +271,16 @@ public sealed class PdfCompressor
                 ? PdfReader.Open(readable, PdfDocumentOpenMode.Modify)
                 : PdfReader.Open(readable, options.Password, PdfDocumentOpenMode.Modify);
 
-            doc.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
-            doc.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Automatic;
-            doc.Options.CompressContentStreams = true;
-            doc.Options.NoCompression = false;
+            ConfigureLosslessSave(doc);
 
             if (options.StripMetadata) StripDocumentMetadata(doc);
             if (options.RemoveUnusedFonts) TryPruneUnusedFonts(doc);
 
-            var baseline = MeasureInMemorySave(doc, sourceBytes);
             if (options.TargetDpi == 0)
-                return (baseline, baseline, baseline, true);
+            {
+                var losslessBytes = MeasureInMemorySave(doc, sourceBytes);
+                return (losslessBytes, losslessBytes, losslessBytes, true);
+            }
 
             var jpegObjects = new List<(PdfDictionary Dict, byte[] RawBytes)>();
             long totalRecomp = 0;
@@ -296,6 +296,7 @@ public sealed class PdfCompressor
                 }
             }
 
+            var baseline = MeasureInMemorySave(doc, sourceBytes);
             if (jpegObjects.Count == 0)
                 return (baseline, baseline, baseline, true);
 
@@ -311,6 +312,14 @@ public sealed class PdfCompressor
         {
             DocumentSafety.CleanupTempFile(snapshot);
         }
+    }
+
+    private static void ConfigureLosslessSave(PdfDocument doc)
+    {
+        doc.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
+        doc.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Automatic;
+        doc.Options.CompressContentStreams = true;
+        doc.Options.NoCompression = false;
     }
 
     private static long MeasureInMemorySave(PdfDocument doc, long fallbackBytes)
@@ -418,10 +427,7 @@ public sealed class PdfCompressor
                 ? PdfReader.Open(readable, PdfDocumentOpenMode.Modify)
                 : PdfReader.Open(readable, options.Password, PdfDocumentOpenMode.Modify);
 
-            doc.Options.FlateEncodeMode = PdfFlateEncodeMode.BestCompression;
-            doc.Options.UseFlateDecoderForJpegImages = PdfUseFlateDecoderForJpegImages.Automatic;
-            doc.Options.CompressContentStreams = true;
-            doc.Options.NoCompression = false;
+            ConfigureLosslessSave(doc);
 
             if (options.StripMetadata)
                 StripDocumentMetadata(doc);
@@ -464,6 +470,7 @@ public sealed class PdfCompressor
                 }
             }
 
+            var pagesProcessed = doc.PageCount;
             doc.Save(tempOut);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, options.RecordJournal, options.JournalDir);
             tempOut = string.Empty;
@@ -493,7 +500,7 @@ public sealed class PdfCompressor
                 outputPath: finalOut,
                 inputBytes: inputBytes,
                 outputBytes: outputBytes,
-                pagesProcessed: doc.PageCount,
+                pagesProcessed: pagesProcessed,
                 usedSnapshotCopy: usedSnapshot,
                 journalPath: journal);
         }

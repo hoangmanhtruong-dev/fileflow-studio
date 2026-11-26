@@ -2,8 +2,8 @@ namespace BFR.Documents.Tests;
 
 using BFR.Documents.Abstractions;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 using Xunit;
 
 public sealed class PdfEngineTests : IDisposable
@@ -166,7 +166,7 @@ public sealed class PdfEngineTests : IDisposable
         Assert.True(sRes.Success, sRes.Message);
         Assert.True(sRes.Data!.FieldsCleared >= 4);
 
-        using var check = PdfReader.Open(strippedPdf, PdfDocumentOpenMode.InformationOnly);
+        using var check = PdfReader.Open(strippedPdf, PdfDocumentOpenMode.Import);
         Assert.True(string.IsNullOrEmpty(check.Info.Author));
         Assert.True(string.IsNullOrEmpty(check.Info.Title));
     }

@@ -27,8 +27,7 @@ Tất cả dùng giấy phép cho phép phân phối thương mại (MIT / BSD-2
 
 | Thư viện | Phiên bản | Tác giả / bản quyền | Giấy phép | Dùng để |
 |---|---|---|---|---|
-| PDFsharp | 6.2.4 | © empira — PDFsharp Team | MIT | Ghi và đọc mã hoá AES của PDF (khoá/mở khoá) |
-| PdfSharpCore | 1.3.65 | © 2005-2007 empira Software GmbH; © 2016 David Dunscombe; Stefan Steiger và cộng sự | MIT | Gộp, tách, xoay, nén, đóng dấu PDF |
+| PDFsharp | 6.2.4 | © empira — PDFsharp Team | MIT | Gộp, tách, xoay, nén, đóng dấu, tạo và mã hoá PDF |
 | PdfPig | 0.1.9 | UglyToad | Apache-2.0 | Trích văn bản, bố cục và ảnh từ PDF |
 | DocumentFormat.OpenXml | 3.1.1 | © Microsoft Corporation | MIT | Đọc/ghi DOCX, XLSX, PPTX |
 | ClosedXML | 0.104.2 | Jan Havlíček, Francois Botha, Aleksei Pankratev, Manuel de Leon, Amir Ghezelbash | MIT | Chuyển đổi XLSX ↔ CSV/JSON |

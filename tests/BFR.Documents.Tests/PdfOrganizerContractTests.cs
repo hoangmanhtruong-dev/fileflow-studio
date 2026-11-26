@@ -3,7 +3,7 @@ namespace BFR.Documents.Tests;
 using BFR.Documents.Abstractions;
 using BFR.Documents.Pdf;
 using BFR.Documents.Office;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf.IO;
 using Xunit;
 
 /// <summary>
@@ -282,7 +282,7 @@ public sealed class PdfOrganizerContractTests : IDisposable
         var src = Pdf("unsafe.pdf", 1);
         using (var doc = PdfReader.Open(src, PdfDocumentOpenMode.Modify))
         {
-            var js = new PdfSharpCore.Pdf.PdfDictionary(doc);
+            var js = new PdfSharp.Pdf.PdfDictionary(doc);
             js.Elements.SetName("/S", "/JavaScript");
             js.Elements.SetString("/JS", "app.alert('x');");
             doc.Internals.Catalog.Elements["/OpenAction"] = js;

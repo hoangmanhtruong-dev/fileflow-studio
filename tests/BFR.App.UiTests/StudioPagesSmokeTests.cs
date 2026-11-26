@@ -11,8 +11,8 @@ using System.Windows.Media;
 using BFR.App.Studios;
 using BFR.Core;
 using BFR.Core.Licensing;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Xunit;
 
 /// <summary>

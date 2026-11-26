@@ -120,20 +120,6 @@ public sealed class AppSettings
     /// <summary>Cấu trúc thông minh khi OCR (tiêu đề, bảng, nối đoạn qua trang).</summary>
     public bool OcrStructuredLayout { get; set; } = true;
 
-    /// <summary>Preset máy chủ AI Deep OCR ("UnlimitedOcr2Sglang", "OllamaLocal", "OpenAiCompatible").</summary>
-    public string AiOcrPreset { get; set; } = "UnlimitedOcr2Sglang";
-
-    /// <summary>Base URL máy chủ AI Deep OCR do người dùng tự cấu hình.</summary>
-    public string AiOcrBaseUrl { get; set; } = "http://127.0.0.1:10000";
-
-    /// <summary>Tên model Vision OCR.</summary>
-    public string AiOcrModel { get; set; } = "Unlimited-OCR-2";
-
-    /// <summary>API Key AI Deep OCR đã mã hoá cục bộ bằng Windows DPAPI.</summary>
-    public string AiOcrEncryptedApiKey { get; set; } = string.Empty;
-
-    /// <summary>Số trang mỗi cửa sổ trượt (sliding window) cho AI Deep OCR.</summary>
-    public int AiOcrWindowSize { get; set; } = 4;
 }
 
 /// <summary>

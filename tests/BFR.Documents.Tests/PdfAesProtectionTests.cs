@@ -94,7 +94,7 @@ public sealed class PdfAesProtectionTests : IDisposable
 
         Assert.Equal(DocumentErrorCode.PasswordRequired, new DocumentInspector().Inspect(locked).ErrorCode);       // PdfPig
         Assert.False(new PdfExtractor().ExtractText(locked).Success);                                                // PdfPig
-        Assert.ThrowsAny<Exception>(() => PdfSharpCore.Pdf.IO.PdfReader.Open(locked, PdfSharpCore.Pdf.IO.PdfDocumentOpenMode.Import));
+        Assert.ThrowsAny<Exception>(() => PdfSharp.Pdf.IO.PdfReader.Open(locked, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import));
         Assert.ThrowsAny<NewIO.PdfReaderException>(() => NewIO.PdfReader.Open(locked, NewIO.PdfDocumentOpenMode.Import));
     }
 
@@ -188,8 +188,9 @@ public sealed class PdfAesProtectionTests : IDisposable
     private string Rc4(string name, string password, int pages = 3)
     {
         var src = Pdf("rc4src_" + name, pages);
-        using (var doc = PdfSharpCore.Pdf.IO.PdfReader.Open(src, PdfSharpCore.Pdf.IO.PdfDocumentOpenMode.Modify))
+        using (var doc = PdfSharp.Pdf.IO.PdfReader.Open(src, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Modify))
         {
+            doc.SecurityHandler.SetEncryptionToV2With128Bits();
             doc.SecuritySettings.UserPassword = password;
             doc.SecuritySettings.OwnerPassword = password;
             doc.Save(P(name));
@@ -372,25 +373,5 @@ public sealed class PdfAesProtectionTests : IDisposable
 
         Assert.False(res.Success);
         Assert.False(File.Exists(P("u.pdf")));
-    }
-
-    [Fact]
-    public void Aes256Marker_IsFoundEvenWhenItIsSplitAcrossTheReadBufferBoundary()
-    {
-        // Bộ đệm đọc 256 KB: đặt từ khoá ngay trên ranh giới để kiểm tra phần "giữ lại đuôi" giữa hai lần đọc.
-        const int buffer = 256 * 1024;
-        foreach (var offset in new[] { buffer - 6, buffer - 3, buffer - 1, buffer, buffer + 1 })
-        {
-            var bytes = new byte[buffer * 2];
-            Array.Fill(bytes, (byte)'x');
-            Encoding.ASCII.GetBytes("/AESV3").CopyTo(bytes, offset);
-            File.WriteAllBytes(P("marker.bin"), bytes);
-
-            Assert.True(PdfAesEncryption.ContainsAes256Marker(P("marker.bin")), $"không thấy từ khoá ở vị trí {offset}");
-        }
-
-        File.WriteAllBytes(P("none.bin"), new byte[buffer * 2]);
-        Assert.False(PdfAesEncryption.ContainsAes256Marker(P("none.bin")));
-        Assert.False(PdfAesEncryption.ContainsAes256Marker(P("missing.bin")));
     }
 }

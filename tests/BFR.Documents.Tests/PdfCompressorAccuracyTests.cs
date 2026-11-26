@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Xunit;
 
 public sealed class PdfCompressorAccuracyTests : IDisposable
@@ -33,7 +33,7 @@ public sealed class PdfCompressorAccuracyTests : IDisposable
         using var doc = new PdfDocument();
         doc.Info.Title = "Problem Set 10";
         doc.Info.Author = "Academic Dept";
-        var font = new XFont("Segoe UI", 11, XFontStyle.Regular);
+        var font = new XFont("Segoe UI", 11, XFontStyleEx.Regular);
         for (var p = 1; p <= pages; p++)
         {
             var page = doc.AddPage();
@@ -78,7 +78,8 @@ public sealed class PdfCompressorAccuracyTests : IDisposable
             page.Width = XUnit.FromPoint(595);
             page.Height = XUnit.FromPoint(842);
             using var gfx = XGraphics.FromPdfPage(page);
-            using var xImg = XImage.FromStream(() => new MemoryStream(jpegBytes));
+            using var imageStream = new MemoryStream(jpegBytes);
+            using var xImg = XImage.FromStream(imageStream);
             gfx.DrawImage(xImg, 0, 0, page.Width.Point, page.Height.Point);
         }
         doc.Save(path);

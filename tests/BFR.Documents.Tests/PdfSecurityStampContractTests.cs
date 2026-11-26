@@ -2,8 +2,8 @@ namespace BFR.Documents.Tests;
 
 using BFR.Documents.Abstractions;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 using Xunit;
 
 /// <summary>
@@ -238,7 +238,7 @@ public sealed class PdfSecurityStampContractTests : IDisposable
         var res = _sec.StripMetadata(src, P("clean.pdf"));
 
         Assert.True(res.Success, res.Message);
-        using var check = PdfReader.Open(P("clean.pdf"), PdfDocumentOpenMode.InformationOnly);
+        using var check = PdfReader.Open(P("clean.pdf"), PdfDocumentOpenMode.Import);
         Assert.True(string.IsNullOrEmpty(check.Info.Author));
         Assert.True(string.IsNullOrEmpty(check.Info.Title));
         Assert.True(string.IsNullOrEmpty(check.Info.Subject));
@@ -254,7 +254,7 @@ public sealed class PdfSecurityStampContractTests : IDisposable
 
         Assert.True(_sec.StripMetadata(src, P("clean.pdf")).Success);
 
-        using var original = PdfReader.Open(src, PdfDocumentOpenMode.InformationOnly);
+        using var original = PdfReader.Open(src, PdfDocumentOpenMode.Import);
         Assert.Equal("Test Author", original.Info.Author);
     }
 

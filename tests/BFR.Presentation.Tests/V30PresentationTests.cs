@@ -12,7 +12,7 @@ using BFR.Presentation.Tools;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Pdf;
 using Xunit;
 
 public sealed class V30PresentationTests : IDisposable

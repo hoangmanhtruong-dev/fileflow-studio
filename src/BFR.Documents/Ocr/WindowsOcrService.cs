@@ -4,8 +4,8 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text;
 using BFR.Documents.Abstractions;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Windows.Data.Pdf;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
@@ -225,13 +225,14 @@ public sealed class WindowsOcrService
                         await pngStream.ReadAsync(pngBytes.AsBuffer(), (uint)pngBytes.Length, InputStreamOptions.None)
                             .AsTask(ct).ConfigureAwait(false);
 
-                        using var searchableDoc = new PdfSharpCore.Pdf.PdfDocument();
+                        using var searchableDoc = new PdfSharp.Pdf.PdfDocument();
                         var pdfPage = searchableDoc.AddPage();
                         pdfPage.Width = XUnit.FromPoint(bitmap.PixelWidth * 72.0 / 96.0);
                         pdfPage.Height = XUnit.FromPoint(bitmap.PixelHeight * 72.0 / 96.0);
 
+                        using var imageStream = new MemoryStream(pngBytes, writable: false);
                         using (var gfx = XGraphics.FromPdfPage(pdfPage))
-                        using (var xImg = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false)))
+                        using (var xImg = XImage.FromStream(imageStream))
                         {
                             gfx.DrawImage(xImg, 0, 0, pdfPage.Width.Point, pdfPage.Height.Point);
 
@@ -245,7 +246,7 @@ public sealed class WindowsOcrService
                                 {
                                     var rect = word.BoundingRect;
                                     var fontPt = Math.Clamp(rect.Height * scaleY * 0.85, 4.0, 72.0);
-                                    var font = new XFont("Segoe UI", fontPt, XFontStyle.Regular);
+                                    var font = new XFont("Segoe UI", fontPt, XFontStyleEx.Regular);
                                     gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(rect.X * scaleX, (rect.Y + rect.Height) * scaleY));
                                 }
                             }
@@ -355,11 +356,11 @@ public sealed class WindowsOcrService
             var pageLayouts = structuredLayout ? new List<OcrPageLayout>(limit) : null;
             var fullSb = new StringBuilder();
 
-            PdfSharpCore.Pdf.PdfDocument? searchableDoc = null;
+            PdfSharp.Pdf.PdfDocument? searchableDoc = null;
             if (finalOut is not null && outputFormat == OcrOutputFormat.SearchablePdf)
             {
                 PdfFontResolver.EnsureRegistered();
-                searchableDoc = new PdfSharpCore.Pdf.PdfDocument();
+                searchableDoc = new PdfSharp.Pdf.PdfDocument();
             }
 
             try
@@ -426,7 +427,8 @@ public sealed class WindowsOcrService
                         pdfPage.Height = XUnit.FromPoint(page.Size.Height * 72.0 / 96.0);
 
                         using var gfx = XGraphics.FromPdfPage(pdfPage);
-                        using var xImg = XImage.FromStream(() => new MemoryStream(pngBytes, writable: false));
+                        using var imageStream = new MemoryStream(pngBytes, writable: false);
+                        using var xImg = XImage.FromStream(imageStream);
                         gfx.DrawImage(xImg, 0, 0, pdfPage.Width.Point, pdfPage.Height.Point);
 
                         // Overlay invisible selectable text aligned to OCR word bounding boxes
@@ -440,7 +442,7 @@ public sealed class WindowsOcrService
                             {
                                 var rect = word.BoundingRect;
                                 var fontPt = Math.Clamp(rect.Height * scaleY * 0.85, 4.0, 72.0);
-                                var font = new XFont("Segoe UI", fontPt, XFontStyle.Regular);
+                                var font = new XFont("Segoe UI", fontPt, XFontStyleEx.Regular);
                                 gfx.DrawString(word.Text, font, invisibleBrush, new XPoint(rect.X * scaleX, (rect.Y + rect.Height) * scaleY));
                             }
                         }

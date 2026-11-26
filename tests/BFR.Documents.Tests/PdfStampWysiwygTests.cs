@@ -4,8 +4,8 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using BFR.Documents.Pdf;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Xunit;
 
 public sealed class PdfStampWysiwygTests : IDisposable
@@ -28,7 +28,7 @@ public sealed class PdfStampWysiwygTests : IDisposable
     {
         var path = Path.Combine(_dir, "contract.pdf");
         using var doc = new PdfDocument();
-        var font = new XFont("Segoe UI", 12, XFontStyle.Regular);
+        var font = new XFont("Segoe UI", 12, XFontStyleEx.Regular);
         for (var i = 1; i <= pages; i++)
         {
             var p = doc.AddPage();

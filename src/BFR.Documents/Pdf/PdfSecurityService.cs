@@ -1,9 +1,8 @@
 namespace BFR.Documents.Pdf;
 
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
-using PdfSharpCore.Pdf.Security;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 public sealed record PdfProtectOptions(
     string? UserPassword = null,
@@ -57,7 +56,6 @@ public sealed class PdfSecurityService
         {
             ct.ThrowIfCancellationRequested();
             var readable = DocumentSafety.EnsureReadablePath(inputPath, out snapshot, out var usedSnapshot);
-            // AES-128 thật (PDFsharp 6.2, MIT). Trước đây dùng PdfSharpCore chỉ ghi được RC4-128 trong khi giao diện/Store ghi "AES".
             var pages = PdfAesEncryption.Protect(readable, tempOut, options);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, options.RecordJournal, options.JournalDir);
             tempOut = string.Empty;
@@ -74,7 +72,7 @@ public sealed class PdfSecurityService
         {
             return DocumentResult.Fail(DocumentErrorCode.Cancelled, "Protect operation cancelled.");
         }
-        catch (Exception ex) when ((ex is PdfReaderException || ex is PdfSharp.Pdf.IO.PdfReaderException) && PdfAesEncryption.IsPasswordError(ex))
+        catch (Exception ex) when (ex is PdfReaderException && PdfAesEncryption.IsPasswordError(ex))
         {
             return DocumentResult.Fail(DocumentErrorCode.PasswordRequired, "Source PDF requires a password.");
         }
@@ -120,27 +118,7 @@ public sealed class PdfSecurityService
         {
             ct.ThrowIfCancellationRequested();
             var readable = DocumentSafety.EnsureReadablePath(inputPath, out snapshot, out var usedSnapshot);
-            int pages;
-            try
-            {
-                using var src = PdfReader.Open(readable, password, PdfDocumentOpenMode.Import);
-                using var dst = new PdfDocument();
-
-                for (var i = 0; i < src.PageCount; i++)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    dst.AddPage(src.Pages[i]);
-                }
-
-                dst.Save(tempOut);
-                pages = dst.PageCount;
-            }
-            catch (InvalidOperationException) when (PdfAesEncryption.ContainsAes256Marker(readable))
-            {
-                // PdfSharpCore không đọc được AES-256 (Acrobat, Word "Mã hoá bằng mật khẩu"...) và báo "không phải PDF hợp lệ".
-                // Tệp không hỏng: để PDFsharp 6 mở nó.
-                pages = PdfAesEncryption.UnlockToFile(readable, password, tempOut, ct);
-            }
+            var pages = PdfAesEncryption.UnlockToFile(readable, password, tempOut, ct);
 
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, recordJournal, journalDir);
             tempOut = string.Empty;
@@ -157,7 +135,7 @@ public sealed class PdfSecurityService
         {
             return DocumentResult.Fail(DocumentErrorCode.Cancelled, "Unlock cancelled.");
         }
-        catch (Exception ex) when ((ex is PdfReaderException || ex is PdfSharp.Pdf.IO.PdfReaderException) && PdfAesEncryption.IsPasswordError(ex))
+        catch (Exception ex) when (ex is PdfReaderException && PdfAesEncryption.IsPasswordError(ex))
         {
             return DocumentResult.Fail(DocumentErrorCode.PasswordRequired, "Incorrect password for PDF.");
         }

@@ -30,12 +30,6 @@ public enum SpreadsheetTargetFormat
     Xlsx
 }
 
-public enum OcrEngineMode
-{
-    OfflineWindows,
-    AiDeepOcr
-}
-
 /// <summary>
 /// ViewModel for the Docs &amp; OCR Studio workbench:
 /// 1. ConvertToPdf (Hybrid Office/LibreOffice + pure-.NET fallback)
@@ -66,10 +60,7 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
     private OpenXmlCleanReport? _lastCleanReport;
     private string _extractedText = string.Empty;
     private string _selectedLanguageTag = "en-US";
-    private OcrEngineMode _ocrEngine = OcrEngineMode.OfflineWindows;
     private bool _useStructuredLayout = true;
-    private IReadOnlyList<OcrCropRegion> _lastCropRegions = Array.Empty<OcrCropRegion>();
-    private IReadOnlyList<byte[]> _lastRenderedPagePngs = Array.Empty<byte[]>();
     private ProFeature? _upgradeRequiredFeature;
     private string? _upgradePromptMessage;
     private IReadOnlyList<string> _lastOutputPaths = Array.Empty<string>();
@@ -170,28 +161,10 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
 
     public bool IsSelectedLanguageSupported => WindowsOcrService.IsLanguageSupported(SelectedLanguageTag);
 
-    public OcrEngineMode OcrEngine
-    {
-        get => _ocrEngine;
-        set => Set(ref _ocrEngine, value);
-    }
-
     public bool UseStructuredLayout
     {
         get => _useStructuredLayout;
         set => Set(ref _useStructuredLayout, value);
-    }
-
-    public IReadOnlyList<OcrCropRegion> LastCropRegions
-    {
-        get => _lastCropRegions;
-        private set => Set(ref _lastCropRegions, value);
-    }
-
-    public IReadOnlyList<byte[]> LastRenderedPagePngs
-    {
-        get => _lastRenderedPagePngs;
-        private set => Set(ref _lastRenderedPagePngs, value);
     }
 
     public ProFeature? UpgradeRequiredFeature
@@ -244,8 +217,6 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
         InspectedMetadata = null;
         LastCleanReport = null;
         ExtractedText = string.Empty;
-        LastCropRegions = Array.Empty<OcrCropRegion>();
-        LastRenderedPagePngs = Array.Empty<byte[]>();
         UsedFallbackEngine = false;
         UpgradeRequiredFeature = null;
         UpgradePromptMessage = null;
@@ -596,8 +567,6 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
             if (res.Success)
             {
                 ExtractedText = res.Data?.FullText ?? string.Empty;
-                LastCropRegions = Array.Empty<OcrCropRegion>();
-                LastRenderedPagePngs = Array.Empty<byte[]>();
                 LastErrorCode = DocumentErrorCode.None;
                 StatusMessage = $"OCR completed ({res.Data?.Pages.Count ?? 0} pages).";
                 if (res.OutputPath is not null)
@@ -616,64 +585,6 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
             IsBusy = false;
         }
     }
-
-    public async Task<DocumentResult<AiOcrRunResult>> RunAiOcrAsync(
-        AiOcrConfig config,
-        CancellationToken ct = default)
-    {
-        ClearPrompt();
-        if (InputFiles.Count == 0)
-        {
-            LastErrorCode = DocumentErrorCode.FileNotFound;
-            StatusMessage = "No PDF or image file selected.";
-            return DocumentResult<AiOcrRunResult>.Fail(DocumentErrorCode.FileNotFound, StatusMessage);
-        }
-
-        if (!_license.Allows(ProFeature.OfflineOcr))
-        {
-            var msg = FeatureMessages.For(ProFeature.OfflineOcr);
-            UpgradeRequiredFeature = ProFeature.OfflineOcr;
-            UpgradePromptMessage = msg;
-            LastErrorCode = DocumentErrorCode.FreeTierLimitReached;
-            StatusMessage = msg;
-            return DocumentResult<AiOcrRunResult>.Fail(DocumentErrorCode.FreeTierLimitReached, msg);
-        }
-
-        IsBusy = true;
-        Progress = 0;
-        try
-        {
-            var progress = new Progress<double>(p => Progress = p);
-            var res = await new AiVisionOcrClient()
-                .RunAsync(InputFiles[0], config, UseStructuredLayout, progress, ct)
-                .ConfigureAwait(false);
-
-            if (res.Success && res.Data is not null)
-            {
-                ExtractedText = res.Data.Markdown;
-                LastCropRegions = res.Data.CropRegions ?? Array.Empty<OcrCropRegion>();
-                LastRenderedPagePngs = res.Data.RenderedPagePngs ?? Array.Empty<byte[]>();
-                LastErrorCode = DocumentErrorCode.None;
-                StatusMessage = $"AI Deep OCR completed ({res.Data.PagesProcessed} pages).";
-            }
-            else
-            {
-                LastErrorCode = res.ErrorCode;
-                StatusMessage = res.Message ?? "AI Deep OCR failed.";
-            }
-
-            return res;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    public Task<(bool Ok, string Message)> TestAiOcrConnectionAsync(
-        AiOcrConfig config,
-        CancellationToken ct = default) =>
-        new AiVisionOcrClient().TestConnectionAsync(config, ct);
 
     public async Task<DocumentResult> ExportExtractedTextAsync(string outputPath, CancellationToken ct = default)
     {
@@ -701,20 +612,6 @@ public sealed class DocsOcrStudioViewModel : ObservableObject
             await File.WriteAllTextAsync(tempOut, ExtractedText, new System.Text.UTF8Encoding(false), ct).ConfigureAwait(false);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, _journalDir is not null, _journalDir);
             tempOut = string.Empty;
-
-            if (ext == ".md" && LastCropRegions.Count > 0 && LastRenderedPagePngs.Count > 0)
-            {
-                var outputDir = Path.GetDirectoryName(finalOut);
-                if (!string.IsNullOrEmpty(outputDir))
-                {
-                    var assetsDir = Path.Combine(outputDir, "assets");
-                    await UnlimitedOcrParser.CropRegionsToAssetsAsync(
-                        LastRenderedPagePngs,
-                        LastCropRegions,
-                        assetsDir,
-                        ct).ConfigureAwait(false);
-                }
-            }
 
             return RecordResult(DocumentResult.Ok(
                 outputPath: finalOut,
