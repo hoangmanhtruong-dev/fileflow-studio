@@ -523,7 +523,7 @@
     <sys:String x:Key="RuleDescTemplate">Build the new name from a template: {name}, {n}, {created}…</sys:String>
     <sys:String x:Key="RuleDescListMap">Paste a list from Excel: old name → new name (or by order).</sys:String>
     <sys:String x:Key="RuleDescReplaceDict">Several find → replace pairs applied in one pass.</sys:String>
-    <sys:String x:Key="EmptyTips">Tip: shake the mouse while dragging files to open the Shelf · use the global hotkey (Settings) · or right-click files in Explorer → Batch File Renamer.</sys:String>
+    <sys:String x:Key="EmptyTips">Tip: shake the mouse while dragging files to open the Shelf · use the global hotkey (Settings) · or right-click files in Explorer → Batch Rename with FileFlow Studio.</sys:String>
     <sys:String x:Key="FeatureLimitListRows">Up to {0} rows</sys:String>
     <sys:String x:Key="CoreInvalidName">Invalid name: {0}</sys:String>
     <sys:String x:Key="CoreCollisionOutside">New name matches a file or folder outside the batch</sys:String>
@@ -1247,22 +1247,7 @@
     <sys:String x:Key="FeatureOfficeConversion">PDF → Word/Markdown &amp; XLSX → JSON</sys:String>
     <sys:String x:Key="FeatureDocumentBatch">Batch PDF &amp; document processing</sys:String>
     <sys:String x:Key="FeatureOfficeDeepClean">Batch Office privacy &amp; metadata cleaning</sys:String>
-    <!-- v3.3 OCR Structured Layout & AI Deep OCR (Opt-in) -->
-    <sys:String x:Key="OcrEngineOffline">Offline (Windows OCR)</sys:String>
-    <sys:String x:Key="OcrEngineAiDeep">AI Deep OCR</sys:String>
     <sys:String x:Key="OcrStructuredLayout">Smart Structure (Headings · Tables · Merge Paragraphs)</sys:String>
-    <sys:String x:Key="OcrAiPrivacyNotice">Opt-in: Files are only sent to the server you configure (localhost SGLang/Ollama or your own API). API Key is encrypted locally via Windows DPAPI.</sys:String>
-    <sys:String x:Key="OcrAiPresetLabel">Preset</sys:String>
-    <sys:String x:Key="OcrAiPresetSglang">Unlimited-OCR-2 (SGLang)</sys:String>
-    <sys:String x:Key="OcrAiPresetOllama">Ollama Local</sys:String>
-    <sys:String x:Key="OcrAiPresetOpenAi">OpenAI / Gemini API</sys:String>
-    <sys:String x:Key="OcrAiBaseUrlLabel">Base URL</sys:String>
-    <sys:String x:Key="OcrAiModelLabel">Model Name</sys:String>
-    <sys:String x:Key="OcrAiApiKeyLabel">API Key (optional)</sys:String>
-    <sys:String x:Key="OcrAiTestConnection">Test Connection</sys:String>
-    <sys:String x:Key="OcrAiTesting">Testing…</sys:String>
-    <sys:String x:Key="OcrAiRunButton">Run AI Deep OCR</sys:String>
-    <sys:String x:Key="OcrCropRegionsBadge">🖼 Detected {0} figures/charts — will auto-crop into assets/ when saving .md</sys:String>
     <!-- v3.2 Phase 1: PDF Diff & PDF Content Rename Tokens -->
     <sys:String x:Key="PdfModeCompare">Compare PDF</sys:String>
     <sys:String x:Key="PdfCompareRun">Compare 2 PDFs</sys:String>

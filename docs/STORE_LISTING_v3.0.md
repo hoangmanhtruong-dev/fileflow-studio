@@ -1,6 +1,6 @@
 # Nội dung Store cho v3.0.0 — BFR — File & Document Hub (dán vào Partner Center)
 
-Nâng cấp định vị sản phẩm từ công cụ đổi tên tệp sang **BFR — File & Document Hub** (All-in-One 100% Offline PDF, Office Docs, OCR, Context Radial Menu & Batch Rename). Giữ nguyên **Store Identity (`MTDStudio.BFR-BatchFileRenamer`)** và **Add-on Pro trọn đời** — toàn bộ người dùng cũ nhận cập nhật tự động và mở khóa đầy đủ tính năng v3.0 mà không tốn thêm phí.
+Nâng cấp định vị sản phẩm từ công cụ đổi tên tệp sang **BFR — File & Document Hub** (All-in-One Local PDF, Office Docs, OCR, Context Radial Menu & Batch Rename). Giữ nguyên **Store Identity (`MTDStudio.BFR-BatchFileRenamer`)** và **Add-on Pro trọn đời** — toàn bộ người dùng cũ nhận cập nhật tự động và mở khóa đầy đủ tính năng v3.0 mà không tốn thêm phí.
 
 - Gói: `artifacts/BatchFileRenamer-3.0.0.msix` (Package Identity Name `MTDStudio.BFR-BatchFileRenamer`, Version `3.0.0.0`).
 - What's new: `docs/STORE_WHATS_NEW_v3.0.0.md` (bản ngắn <= 1500 ký tự cho Store) hoặc `docs/RELEASE_NOTES_v3.0.0.md` (bản đầy đủ cho GitHub Releases).
@@ -25,11 +25,11 @@ Nâng cấp định vị sản phẩm từ công cụ đổi tên tệp sang **B
 **Tên hiển thị Store:** BFR - Batch File Renamer *(Tagline trong mô tả: BFR — File & Document Hub)*
 
 **Mô tả ngắn (tối đa 200 ký tự):**
-Bộ công cụ 100% Offline xử lý PDF, tài liệu Office, OCR, Hình ảnh và Đổi tên hàng loạt với Menu Tròn Ngữ Cảnh. Không tải lên mạng, hoàn tác 1 chạm.
+Bộ công cụ xử lý cục bộ PDF, tài liệu Office, OCR, Hình ảnh và Đổi tên hàng loạt với Menu Tròn Ngữ Cảnh. Không tải lên mạng, hoàn tác 1 chạm.
 
 **Mô tả chi tiết:**
 
-BFR v3.0 là **File & Document Hub — bộ công cụ All-in-One 100% Offline** dành cho Windows: gộp/tách/nén/khóa PDF, chuyển đổi và dọn dữ liệu ẩn tài liệu Office (`DOCX`, `XLSX`, `PPTX`), OCR ngoại tuyến đa ngôn ngữ, xử lý hình ảnh, nén ZIP và đổi tên hàng loạt tốc độ cao. Mọi dữ liệu nhạy cảm như hợp đồng, sao kê, CCCD đều được xử lý ngay trên máy — **0 byte tải lên mạng, không giới hạn dung lượng upload**, mọi thao tác đều ghi nhật ký và **hoàn tác 1 chạm**.
+BFR v3.0 là **File & Document Hub — bộ công cụ xử lý cục bộ** dành cho Windows: gộp/tách/nén/khóa PDF, chuyển đổi và dọn dữ liệu ẩn tài liệu Office (`DOCX`, `XLSX`, `PPTX`), OCR ngoại tuyến đa ngôn ngữ, xử lý hình ảnh, nén ZIP và đổi tên hàng loạt tốc độ cao. Mọi dữ liệu nhạy cảm như hợp đồng, sao kê, CCCD đều được xử lý ngay trên máy — **0 byte tải lên mạng, không giới hạn dung lượng upload**, mọi thao tác đều ghi nhật ký và **hoàn tác 1 chạm**.
 
 MENU TRÒN NGỮ CẢNH 2 VÒNG (MỚI TRONG 3.0)
 - Kích hoạt tức thì từ bất kỳ đâu trên Windows bằng phím tắt toàn cục hoặc **Giữ Chuột Giữa 220ms** (không cản trở thao tác bấm chuột giữa đóng tab/mở link).
@@ -55,7 +55,7 @@ DOCS & OCR STUDIO — TÀI LIỆU OFFICE & NHẬN DIỆN CHỮ OFFLINE
 - Nối tiếp công cụ (`Làm tiếp ▸`), Workflow đa bước, Watch Folder tự động (Pro) và dòng lệnh `bfr` (`bfr pdf`, `bfr doc`, `bfr rename`).
 
 AN TOÀN, RIÊNG TƯ & BẢN QUYỀN MINH BẠCH
-- 100% xử lý cục bộ, không theo dõi, không gửi tệp lên máy chủ.
+- Tệp được xử lý cục bộ. Một số công cụ media cần tải mô hình trước khi dùng.
 - Ghi nhật ký nguyên tử, hoàn tác mọi thao tác về Khu cách ly an toàn, bảo vệ tuyệt đối thư mục hệ thống Windows và chống tệp giả mạo/XXE/Zip Bomb.
 - Bản miễn phí dùng đầy đủ Menu Tròn, Đổi tên và các thao tác PDF/Docs/OCR đơn lẻ. Bản **Pro (mua 1 lần trọn đời)** mở khóa toàn bộ xử lý hàng loạt không giới hạn trang/tệp, OCR không giới hạn, Bảo mật & Watermark PDF, Chuyển đổi Office, Workflow, Watch Folder và CLI. Khách hàng Pro cũ nhận toàn bộ v3.0 miễn phí.
 
@@ -82,11 +82,11 @@ Tích hợp Menu chuột phải Windows Explorer
 **Store Display Name:** BFR - Batch File Renamer *(Product Positioning: BFR — File & Document Hub)*
 
 **Short description (max 200 chars):**
-100% offline Windows hub for PDF, Office docs, OCR, images, and batch renaming — powered by a Context-Aware 2-Ring Radial Menu. Zero cloud uploads, 1-click Undo.
+On-device Windows hub for PDF, Office docs, OCR, images, and batch renaming — powered by a Context-Aware 2-Ring Radial Menu. Zero cloud uploads, 1-click Undo.
 
 **Description:**
 
-BFR v3.0 evolves into **BFR — File & Document Hub**: an all-in-one, **100% offline** Windows suite for **PDF editing, Office document conversion & privacy cleaning (`DOCX`, `XLSX`, `PPTX`), offline OCR, image processing, archives, and high-speed batch renaming**. Contracts, bank statements, and internal documents never leave your PC — **0 bytes uploaded, no file-size limits**, and every action is journaled with **1-click Undo**.
+BFR v3.0 evolves into **BFR — File & Document Hub**: an all-in-one Windows suite with **on-device file processing** for **PDF editing, Office document conversion & privacy cleaning (`DOCX`, `XLSX`, `PPTX`), offline OCR, image processing, archives, and high-speed batch renaming**. Contracts, bank statements, and internal documents never leave your PC — **0 bytes uploaded, no file-size limits**, and every action is journaled with **1-click Undo**.
 
 CONTEXT-AWARE 2-RING RADIAL MENU (NEW IN 3.0)
 - Summon anywhere on Windows with a global hotkey or **Middle-Mouse Hold (220ms, non-blocking)** — never breaks middle-click tab closing or scrolling.
@@ -112,7 +112,7 @@ BATCH RENAME & COMPLETE FILE TOOLKIT
 - **Continue With** tool chaining, multi-step Workflows, Watch Folders (Pro), and the `bfr` CLI (`bfr pdf`, `bfr doc`, `bfr rename`).
 
 PRIVATE, SAFE & TRANSPARENT LICENSING
-- 100% local processing. No telemetry, no cloud uploads, no file limits.
+- On-device file processing. Optional media models require a download before first use.
 - Atomic commits, Write-Ahead Journal with 1-click Undo to Quarantine, Windows protected-folder guards, and XXE/Zip-Bomb/extension-spoofing hardening.
 - Free includes the full Context Radial Menu, Batch Rename, and generous single-file PDF/Docs/OCR tools. **Pro (one-time lifetime purchase)** unlocks unlimited batch PDF/Docs processing, unlimited OCR, PDF Security & Watermarks, Office conversion, Workflows, Watch Folders, and CLI. Existing lifetime Pro users receive all v3.0 features free.
 

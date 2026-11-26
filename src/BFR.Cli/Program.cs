@@ -811,7 +811,7 @@ static int ParseInt(string? s, int fallback) => int.TryParse(s, out var v) ? v :
 static void PrintHelp()
 {
     Console.WriteLine("""
-Batch File Renamer CLI
+FileFlow Studio CLI
 
   bfr rename <paths...> [options]
     --file-list <list.txt>           Nạp danh sách tệp từ tệp văn bản

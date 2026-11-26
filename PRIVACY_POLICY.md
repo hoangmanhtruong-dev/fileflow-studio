@@ -4,13 +4,13 @@
 **Ứng dụng / Application:** Batch File Renamer (BFR)  
 **Nhà phát triển / Developer:** Batch File Renamer Team  
 
-> Bản HTML công khai: `docs/privacy.html`. URL công khai (GitHub Pages) sẽ được cập nhật trong Store listing trước khi nộp duyệt.
+> Bản HTML công khai: [https://mtruongforwork.github.io/fileflow-studio/privacy.html](https://mtruongforwork.github.io/fileflow-studio/privacy.html).
 
 ---
 
 ## Tiếng Việt (Vietnamese)
 
-### 1. Cam kết cốt lõi: Hoàn toàn Cục bộ (100% Offline & Local)
+### 1. Cam kết cốt lõi: Xử lý tệp trên thiết bị
 Batch File Renamer ("BFR") là công cụ tiện ích dành cho Windows được thiết kế với nguyên tắc **Bảo vệ quyền riêng tư tối đa (Privacy by Design)**:
 - Ứng dụng **không thu thập, không truyền tải, không lưu trữ** bất kỳ thông tin cá nhân, tên tệp, đường dẫn, nội dung tệp hay siêu dữ liệu (metadata) của người dùng ra bên ngoài thiết bị.
 - Mọi thao tác quét tệp, trích xuất dữ liệu ngày tháng/EXIF, tính toán quy tắc đổi tên, ghi nhật ký phục hồi (journal) và thực thi đổi tên đều diễn ra **hoàn toàn trên máy tính cá nhân của bạn**.
@@ -50,8 +50,10 @@ Chỉ khi bạn **bật** "Lắc chuột khi đang kéo tệp để mở Shelf" 
 - Ứng dụng sử dụng năng lực `runFullTrust` trong gói MSIX (Desktop Bridge) vì đây là yêu cầu kỹ thuật bắt buộc của Windows để một phần mềm tiện ích có thể đổi tên tệp tin trên đĩa và tích hợp menu ngữ cảnh với Windows Explorer.
 - Ứng dụng chạy ở mức quyền người dùng thông thường (`asInvoker`), **hoàn toàn không yêu cầu quyền Quản trị viên (Administrator)**.
 
+OCR sử dụng Windows OCR trên thiết bị. Khi bạn chọn tải mô hình tách nền ảnh hoặc phiên âm âm thanh, ứng dụng tải tệp mô hình từ GitHub hoặc Hugging Face. Ảnh và âm thanh của bạn được xử lý cục bộ.
+
 ### 7. Mua trong ứng dụng (Microsoft Store IAP)
-- Khi người dùng kiểm tra hoặc mua gói **Pro (mua đứt trọn đời)**, ứng dụng dùng API `Windows.Services.Store` của hệ điều hành để **kiểm tra giấy phép và thực hiện giao dịch mua trực tiếp với Microsoft Store**. Đây là kênh có kết nối mạng duy nhất của ứng dụng.
+- Khi người dùng kiểm tra hoặc mua gói **Pro (mua đứt trọn đời)**, ứng dụng dùng API `Windows.Services.Store` của hệ điều hành để **kiểm tra giấy phép và thực hiện giao dịch mua trực tiếp với Microsoft Store**.
 - Ứng dụng **không gửi** tên tệp, đường dẫn, nội dung tệp, siêu dữ liệu hay bất kỳ thông tin nội dung nào lên Store. Chỉ có **mã sản phẩm add-on** và phiên đăng nhập Store do chính hệ điều hành quản lý.
 - Thanh toán, thuế và hoàn tiền do Microsoft Store xử lý; ứng dụng không nhận số thẻ hay thông tin thanh toán.
 - Nếu máy đang ngoại tuyến, ứng dụng dùng giấy phép đã lưu cục bộ và giữ nguyên cấp hiện tại; không có dữ liệu nào được gửi đi.
@@ -69,7 +71,7 @@ Nếu bạn có bất kỳ câu hỏi nào về chính sách quyền riêng tư 
 
 ## English
 
-### 1. Core Commitment: 100% Local & Offline
+### 1. Core Commitment: On-device file processing
 Batch File Renamer ("BFR") is a Windows utility built with **Privacy by Design**:
 - The application **does not collect, transmit, or store** any personal data, file names, file paths, file contents, or metadata outside of your device.
 - All file scanning, date/EXIF metadata extraction, rule preview computation, rollback journals, and renaming executions take place **entirely on your local machine**.
@@ -109,8 +111,10 @@ Only when you **turn on** "Shake the mouse while dragging files to open Shelf" i
 - The app utilizes the `runFullTrust` capability in its MSIX package as required by Windows Desktop Bridge applications to perform file system rename operations and register File Explorer context menus.
 - The app runs strictly as a standard user process (`asInvoker`) and **never requests Administrator privileges**.
 
+OCR uses Windows OCR on your device. When you choose to download a background removal or transcription model, the app downloads model files from GitHub or Hugging Face. Your images and audio are processed locally.
+
 ### 7. In-app purchase (Microsoft Store IAP)
-- When you check or buy the **Pro (lifetime) add-on**, the app uses the operating system's `Windows.Services.Store` API to **verify the license and complete the purchase directly with the Microsoft Store**. This is the only network connection the app makes.
+- When you check or buy the **Pro (lifetime) add-on**, the app uses the operating system's `Windows.Services.Store` API to **verify the license and complete the purchase directly with the Microsoft Store**.
 - The app **never sends** file names, paths, file contents, metadata or any content data to the Store. Only the **add-on product ID** and the Store session managed by the operating system are involved.
 - Payment, taxes and refunds are handled by the Microsoft Store; the app never sees your card details.
 - When offline, the app uses the locally cached license and keeps your current tier; nothing is transmitted.

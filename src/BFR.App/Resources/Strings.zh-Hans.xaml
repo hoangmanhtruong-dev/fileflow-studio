@@ -77,7 +77,7 @@
     <sys:String x:Key="Upgrade">升级专业版(_U)</sys:String>
     <sys:String x:Key="ExportReport">导出报告(_E)</sys:String>
     <sys:String x:Key="PresetLibrary">预设库(_L)</sys:String>
-    <sys:String x:Key="UpgradeTitle">升级到 Batch File Renamer 专业版</sys:String>
+    <sys:String x:Key="UpgradeTitle">升级到 FileFlow Studio 专业版</sys:String>
     <sys:String x:Key="UpgradeDescription">专业版解锁：无限规则链、EXIF 拍摄日期与媒体创建日期、无限层级递归扫描、多步撤销（保留 30 天）、无限预设、CSV/JSON 报告导出以及 bfr 命令行工具。</sys:String>
 
     <sys:String x:Key="UpgradeTrial">免费试用专业版 30 天</sys:String>
@@ -208,7 +208,7 @@
     <sys:String x:Key="SettingsEraseDoneFailed">已删除 {0} 个文件；{1} 个无法删除（正在使用）。</sys:String>
     <sys:String x:Key="SettingsAbout">关于</sys:String>
     <sys:String x:Key="SettingsVersion">版本 {0}</sys:String>
-    <sys:String x:Key="SettingsClose">关闭</sys:String>    <sys:String x:Key="UpgradeHeader">升级到 Batch File Renamer 专业版</sys:String>
+    <sys:String x:Key="SettingsClose">关闭</sys:String>    <sys:String x:Key="UpgradeHeader">升级到 FileFlow Studio 专业版</sys:String>
     <sys:String x:Key="UpgradeSubtitle">专业版免费使用 30 天，可体验全部专业版功能。</sys:String>
     <sys:String x:Key="UpgradeContext">“{0}”功能仅包含在专业版中。</sys:String>
     <sys:String x:Key="UpgradeColumnFree">免费版</sys:String>
@@ -238,7 +238,7 @@
     <sys:String x:Key="UpgradeKeyError_BadFormat">激活码格式不正确。格式为 BFR-XXXXX-XXXXX-XXXXX-XXXXX（5 组，每组 5 个字符）。</sys:String>
     <sys:String x:Key="UpgradeKeyError_BadChecksum">激活码无效（请逐字符核对）。请联系销售方获取新码。</sys:String>
     <sys:String x:Key="UpgradeTrialRemaining">专业版试用还剩 {0} 天。</sys:String>
-    <sys:String x:Key="LicenseInfoTitle">Batch File Renamer 专业版</sys:String>
+    <sys:String x:Key="LicenseInfoTitle">FileFlow Studio 专业版</sys:String>
     <sys:String x:Key="LicenseInfoSubtitle">专业版已在本机启用。</sys:String>
     <sys:String x:Key="LicenseInfoStatus">状态</sys:String>
     <sys:String x:Key="LicenseInfoActive">已启用</sys:String>
@@ -422,7 +422,7 @@
     <sys:String x:Key="RateApp">⭐ 在 Microsoft Store 评价应用</sys:String>
     <sys:String x:Key="RateAppTitle">评价 BFR</sys:String>
     <sys:String x:Key="RateAppPrompt">您喜欢使用 BFR 吗？请花一点时间在 Microsoft Store 给我们评价以支持后续开发！</sys:String>
-    <sys:String x:Key="TrayOpen">打开 Batch File Renamer</sys:String>
+    <sys:String x:Key="TrayOpen">打开 FileFlow Studio</sys:String>
     <sys:String x:Key="TrayShelf">打开文件架</sys:String>
     <sys:String x:Key="TrayExit">退出</sys:String>
     <sys:String x:Key="ShelfButton">文件架</sys:String>
@@ -523,7 +523,7 @@
     <sys:String x:Key="RuleDescTemplate">用模板生成新名称：{name}、{n}、{created}……</sys:String>
     <sys:String x:Key="RuleDescListMap">粘贴 Excel 列表：旧名称 → 新名称（或按顺序）。</sys:String>
     <sys:String x:Key="RuleDescReplaceDict">一次应用多组 查找 → 替换。</sys:String>
-    <sys:String x:Key="EmptyTips">提示：拖动文件时摇动鼠标可打开文件托盘 · 使用全局快捷键（设置） · 或在资源管理器中右键文件 → Batch File Renamer。</sys:String>
+    <sys:String x:Key="EmptyTips">提示：拖动文件时摇动鼠标可打开文件托盘 · 使用全局快捷键（设置） · 或在资源管理器中右键文件 → Batch Rename with FileFlow Studio。</sys:String>
     <sys:String x:Key="FeatureLimitListRows">最多 {0} 行</sys:String>
     <sys:String x:Key="CoreInvalidName">名称无效：{0}</sys:String>
     <sys:String x:Key="CoreCollisionOutside">新名称与批次外的文件或文件夹重名</sys:String>
@@ -1247,22 +1247,7 @@
     <sys:String x:Key="FeatureOfficeConversion">PDF 转 Word/Markdown 与 XLSX 转 JSON</sys:String>
     <sys:String x:Key="FeatureDocumentBatch">批量处理 PDF 与文档</sys:String>
     <sys:String x:Key="FeatureOfficeDeepClean">批量清理 Office 隐私元数据</sys:String>
-    <!-- v3.3 OCR Structured Layout & AI Deep OCR (Opt-in) -->
-    <sys:String x:Key="OcrEngineOffline">离线 (Windows OCR)</sys:String>
-    <sys:String x:Key="OcrEngineAiDeep">AI Deep OCR</sys:String>
     <sys:String x:Key="OcrStructuredLayout">智能排版结构（标题 · 表格 · 跨页续段）</sys:String>
-    <sys:String x:Key="OcrAiPrivacyNotice">可选功能：文件仅发送到您自行配置的服务器（本地 SGLang/Ollama 或私有 API）。API Key 使用 Windows DPAPI 本地加密存储。</sys:String>
-    <sys:String x:Key="OcrAiPresetLabel">预设</sys:String>
-    <sys:String x:Key="OcrAiPresetSglang">Unlimited-OCR-2 (SGLang)</sys:String>
-    <sys:String x:Key="OcrAiPresetOllama">Ollama Local</sys:String>
-    <sys:String x:Key="OcrAiPresetOpenAi">OpenAI / Gemini API</sys:String>
-    <sys:String x:Key="OcrAiBaseUrlLabel">Base URL</sys:String>
-    <sys:String x:Key="OcrAiModelLabel">模型名称</sys:String>
-    <sys:String x:Key="OcrAiApiKeyLabel">API Key（可选）</sys:String>
-    <sys:String x:Key="OcrAiTestConnection">测试连接</sys:String>
-    <sys:String x:Key="OcrAiTesting">正在测试…</sys:String>
-    <sys:String x:Key="OcrAiRunButton">运行 AI Deep OCR</sys:String>
-    <sys:String x:Key="OcrCropRegionsBadge">🖼 检测到 {0} 个图片/图表 — 保存 .md 时将自动裁剪至 assets/</sys:String>
     <!-- v3.2 Phase 1: PDF Diff & PDF Content Rename Tokens -->
     <sys:String x:Key="PdfModeCompare">对比 PDF</sys:String>
     <sys:String x:Key="PdfCompareRun">对比 2 个 PDF</sys:String>

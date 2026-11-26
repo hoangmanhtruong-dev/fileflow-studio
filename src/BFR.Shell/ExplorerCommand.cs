@@ -24,10 +24,10 @@ using System.Text;
 [ProgId(ShellIntegration.ExplorerCommandProgId)]
 public sealed class ExplorerCommand : IExplorerCommand
 {
-    private const string VietnameseTitle = "Đổi tên hàng loạt với BFR";
-    private const string EnglishTitle = "Batch Rename with BFR";
-    private const string VietnameseToolTip = "Mở Batch File Renamer với các tệp/thư mục đã chọn";
-    private const string EnglishToolTip = "Open Batch File Renamer with the selected files/folders";
+    private const string VietnameseTitle = "Đổi tên hàng loạt với FileFlow Studio";
+    private const string EnglishTitle = "Batch Rename with FileFlow Studio";
+    private const string VietnameseToolTip = "Mở FileFlow Studio với các tệp/thư mục đã chọn";
+    private const string EnglishToolTip = "Open FileFlow Studio with the selected files/folders";
 
     public int GetTitle(IShellItemArray? psiItemArray, out IntPtr ppszName)
     {

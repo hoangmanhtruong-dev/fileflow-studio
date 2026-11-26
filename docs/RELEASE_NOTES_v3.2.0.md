@@ -2,6 +2,10 @@
 
 Phiên bản gói MSIX: `3.2.0.0`
 
+## Đổi tên
+
+Trên Microsoft Store, **BFR - Batch File Renamer** nay có tên **FileFlow Studio**. Mục trên menu chuột phải thành "Đổi tên hàng loạt với FileFlow Studio". Gói cài đặt, dữ liệu, giấy phép Pro và lệnh `bfr` giữ nguyên.
+
 ## Nổi bật: giao diện mới theo phong cách ứng dụng macOS
 
 Toàn bộ giao diện được dựng lại. Tính năng, tệp cài đặt, preset, lịch sử và giấy phép Pro giữ nguyên.

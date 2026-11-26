@@ -10,7 +10,7 @@ Văn bản soạn sẵn để dán nằm ở `docs/STORE_LISTING_v2.0.md`. Tài 
 | Ảnh | `docs/store-assets/v2.0/01…07` (PNG 1600×900) |
 | Logo Store | `packaging/msix/StoreListingAssets/AppTile_300x300.png` (1:1), `BoxArt_1080x1080.png` (1:1 lớn), `PosterArt_720x1080.png` (2:3) |
 | Biểu tượng add-on | `packaging/msix/Assets/addon_pro_300x300.png` |
-| Privacy policy | `https://mtruongforwork.github.io/Release-Batch-File-Renamer/privacy.html`. Mở bằng cửa sổ ẩn danh để chắc trang hiện được |
+| Privacy policy | `https://mtruongforwork.github.io/fileflow-studio/privacy.html`. Mở bằng cửa sổ ẩn danh để chắc trang hiện được |
 | Ghi chú phát hành | `docs/RELEASE_NOTES_v2.0.0.md` (phần en-US và vi-VN) |
 
 **Mở đúng sản phẩm.** Ảnh bạn gửi trước đó là "Offline PDF Toolbox" (`9P0G6ZR05JHK`), không phải BFR. Vào **Apps and games** và mở **BFR - Batch File Renamer**.

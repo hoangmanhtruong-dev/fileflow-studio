@@ -523,7 +523,7 @@
     <sys:String x:Key="RuleDescTemplate">Dựng tên mới từ mẫu với {name}, {n}, {created}…</sys:String>
     <sys:String x:Key="RuleDescListMap">Dán danh sách từ Excel: tên cũ → tên mới (hoặc theo thứ tự).</sys:String>
     <sys:String x:Key="RuleDescReplaceDict">Nhiều cặp tìm → thay áp dụng cùng một lượt.</sys:String>
-    <sys:String x:Key="EmptyTips">Mẹo: lắc chuột khi đang kéo tệp để mở Khay tệp · dùng phím tắt toàn cục (Cài đặt) · hoặc chuột phải tệp trong Explorer → Batch File Renamer.</sys:String>
+    <sys:String x:Key="EmptyTips">Mẹo: lắc chuột khi đang kéo tệp để mở Khay tệp · dùng phím tắt toàn cục (Cài đặt) · hoặc chuột phải tệp trong Explorer → Đổi tên hàng loạt với FileFlow Studio.</sys:String>
     <sys:String x:Key="FeatureLimitListRows">Tối đa {0} dòng</sys:String>
     <sys:String x:Key="CoreInvalidName">Tên không hợp lệ: {0}</sys:String>
     <sys:String x:Key="CoreCollisionOutside">Tên mới trùng tệp/thư mục ngoài lô</sys:String>
@@ -1247,22 +1247,7 @@
     <sys:String x:Key="FeatureOfficeConversion">Chuyển PDF → Word/MD &amp; XLSX → JSON</sys:String>
     <sys:String x:Key="FeatureDocumentBatch">Xử lý tài liệu &amp; PDF hàng loạt</sys:String>
     <sys:String x:Key="FeatureOfficeDeepClean">Dọn sạch dữ liệu ẩn Office hàng loạt</sys:String>
-    <!-- v3.3 OCR Structured Layout & AI Deep OCR (Opt-in) -->
-    <sys:String x:Key="OcrEngineOffline">Offline (Windows OCR)</sys:String>
-    <sys:String x:Key="OcrEngineAiDeep">AI Deep OCR</sys:String>
     <sys:String x:Key="OcrStructuredLayout">Cấu trúc thông minh (Tiêu đề · Bảng · Nối đoạn)</sys:String>
-    <sys:String x:Key="OcrAiPrivacyNotice">Opt-in: Tệp chỉ gửi tới máy chủ bạn tự cấu hình (localhost SGLang/Ollama hoặc API riêng). API Key được mã hoá cục bộ bằng Windows DPAPI.</sys:String>
-    <sys:String x:Key="OcrAiPresetLabel">Cấu hình nhanh</sys:String>
-    <sys:String x:Key="OcrAiPresetSglang">Unlimited-OCR-2 (SGLang)</sys:String>
-    <sys:String x:Key="OcrAiPresetOllama">Ollama Local</sys:String>
-    <sys:String x:Key="OcrAiPresetOpenAi">OpenAI / Gemini API</sys:String>
-    <sys:String x:Key="OcrAiBaseUrlLabel">Base URL</sys:String>
-    <sys:String x:Key="OcrAiModelLabel">Tên Model</sys:String>
-    <sys:String x:Key="OcrAiApiKeyLabel">API Key (tuỳ chọn)</sys:String>
-    <sys:String x:Key="OcrAiTestConnection">Kiểm tra kết nối</sys:String>
-    <sys:String x:Key="OcrAiTesting">Đang kiểm tra…</sys:String>
-    <sys:String x:Key="OcrAiRunButton">Chạy AI Deep OCR</sys:String>
-    <sys:String x:Key="OcrCropRegionsBadge">🖼 Phát hiện {0} hình/biểu đồ — sẽ tự cắt vào assets/ khi lưu .md</sys:String>
     <!-- v3.2 Phase 1: PDF Diff & PDF Content Rename Tokens -->
     <sys:String x:Key="PdfModeCompare">So sánh PDF</sys:String>
     <sys:String x:Key="PdfCompareRun">So sánh 2 tệp PDF</sys:String>

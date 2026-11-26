@@ -77,7 +77,7 @@
     <sys:String x:Key="Upgrade">_Passer à Pro</sys:String>
     <sys:String x:Key="ExportReport">_Exporter le rapport</sys:String>
     <sys:String x:Key="PresetLibrary">Bibliothèque de _préréglages</sys:String>
-    <sys:String x:Key="UpgradeTitle">Passer à Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="UpgradeTitle">Passer à FileFlow Studio Pro</sys:String>
     <sys:String x:Key="UpgradeDescription">Pro débloque : chaînes de règles illimitées, date de prise de vue EXIF et date de création des médias, analyse récursive illimitée, annulation multi-étapes (30 jours), préréglages illimités, export de rapports CSV/JSON et l'outil en ligne de commande bfr.</sys:String>
 
     <sys:String x:Key="UpgradeTrial">Essayer Pro gratuitement pendant 30 jours</sys:String>
@@ -208,7 +208,7 @@
     <sys:String x:Key="SettingsEraseDoneFailed">{0} fichiers supprimés ; {1} n'ont pas pu être supprimés (en cours d'utilisation).</sys:String>
     <sys:String x:Key="SettingsAbout">À PROPOS</sys:String>
     <sys:String x:Key="SettingsVersion">Version {0}</sys:String>
-    <sys:String x:Key="SettingsClose">Fermer</sys:String>    <sys:String x:Key="UpgradeHeader">Passer à Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="SettingsClose">Fermer</sys:String>    <sys:String x:Key="UpgradeHeader">Passer à FileFlow Studio Pro</sys:String>
     <sys:String x:Key="UpgradeSubtitle">Pro est gratuit pendant 30 jours. Essayez toutes ses fonctions.</sys:String>
     <sys:String x:Key="UpgradeContext">La fonctionnalité « {0} » est réservée à Pro.</sys:String>
     <sys:String x:Key="UpgradeColumnFree">Free</sys:String>
@@ -238,7 +238,7 @@
     <sys:String x:Key="UpgradeKeyError_BadFormat">Format de clé incorrect. Une clé ressemble à BFR-XXXXX-XXXXX-XXXXX-XXXXX (5 groupes de 5 caractères).</sys:String>
     <sys:String x:Key="UpgradeKeyError_BadChecksum">Clé invalide (vérifiez chaque caractère). Contactez le vendeur pour une nouvelle clé.</sys:String>
     <sys:String x:Key="UpgradeTrialRemaining">Il reste {0} jours d'essai Pro.</sys:String>
-    <sys:String x:Key="LicenseInfoTitle">Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="LicenseInfoTitle">FileFlow Studio Pro</sys:String>
     <sys:String x:Key="LicenseInfoSubtitle">Pro est actif sur cet appareil.</sys:String>
     <sys:String x:Key="LicenseInfoStatus">État</sys:String>
     <sys:String x:Key="LicenseInfoActive">Actif</sys:String>
@@ -422,7 +422,7 @@
     <sys:String x:Key="RateApp">⭐ Évaluer sur le Microsoft Store</sys:String>
     <sys:String x:Key="RateAppTitle">Évaluer BFR</sys:String>
     <sys:String x:Key="RateAppPrompt">Appréciez-vous BFR ? Prenez un instant pour nous évaluer sur le Microsoft Store !</sys:String>
-    <sys:String x:Key="TrayOpen">Ouvrir Batch File Renamer</sys:String>
+    <sys:String x:Key="TrayOpen">Ouvrir FileFlow Studio</sys:String>
     <sys:String x:Key="TrayShelf">Ouvrir le Shelf</sys:String>
     <sys:String x:Key="TrayExit">Quitter</sys:String>
     <sys:String x:Key="ShelfButton">Shelf</sys:String>
@@ -523,7 +523,7 @@
     <sys:String x:Key="RuleDescTemplate">Construire le nom à partir d'un modèle : {name}, {n}, {created}…</sys:String>
     <sys:String x:Key="RuleDescListMap">Coller une liste depuis Excel : ancien nom → nouveau nom (ou par ordre).</sys:String>
     <sys:String x:Key="RuleDescReplaceDict">Plusieurs paires chercher → remplacer appliquées en une passe.</sys:String>
-    <sys:String x:Key="EmptyTips">Astuce : secouez la souris en faisant glisser des fichiers pour ouvrir le Plateau · raccourci global (Paramètres) · ou clic droit dans l'Explorateur → Batch File Renamer.</sys:String>
+    <sys:String x:Key="EmptyTips">Astuce : secouez la souris en faisant glisser des fichiers pour ouvrir le Plateau · raccourci global (Paramètres) · ou clic droit dans l'Explorateur → Batch Rename with FileFlow Studio.</sys:String>
     <sys:String x:Key="FeatureLimitListRows">Jusqu'à {0} lignes</sys:String>
     <sys:String x:Key="CoreInvalidName">Nom invalide : {0}</sys:String>
     <sys:String x:Key="CoreCollisionOutside">Le nouveau nom correspond à un fichier ou dossier hors du lot</sys:String>
@@ -1247,22 +1247,7 @@
     <sys:String x:Key="FeatureOfficeConversion">PDF → Word/Markdown et XLSX → JSON</sys:String>
     <sys:String x:Key="FeatureDocumentBatch">Traitement par lots des PDF et documents</sys:String>
     <sys:String x:Key="FeatureOfficeDeepClean">Nettoyage par lots des métadonnées Office</sys:String>
-    <!-- v3.3 OCR Structured Layout & AI Deep OCR (Opt-in) -->
-    <sys:String x:Key="OcrEngineOffline">Hors ligne (Windows OCR)</sys:String>
-    <sys:String x:Key="OcrEngineAiDeep">AI Deep OCR</sys:String>
     <sys:String x:Key="OcrStructuredLayout">Structure intelligente (Titres · Tableaux · Fusion de paragraphes)</sys:String>
-    <sys:String x:Key="OcrAiPrivacyNotice">Opt-in : Les fichiers ne sont envoyés qu'au serveur que vous configurez (localhost SGLang/Ollama ou votre propre API). La clé API est chiffrée localement via Windows DPAPI.</sys:String>
-    <sys:String x:Key="OcrAiPresetLabel">Préréglage</sys:String>
-    <sys:String x:Key="OcrAiPresetSglang">Unlimited-OCR-2 (SGLang)</sys:String>
-    <sys:String x:Key="OcrAiPresetOllama">Ollama Local</sys:String>
-    <sys:String x:Key="OcrAiPresetOpenAi">OpenAI / Gemini API</sys:String>
-    <sys:String x:Key="OcrAiBaseUrlLabel">Base URL</sys:String>
-    <sys:String x:Key="OcrAiModelLabel">Nom du modèle</sys:String>
-    <sys:String x:Key="OcrAiApiKeyLabel">Clé API (optionnelle)</sys:String>
-    <sys:String x:Key="OcrAiTestConnection">Tester la connexion</sys:String>
-    <sys:String x:Key="OcrAiTesting">Test en cours…</sys:String>
-    <sys:String x:Key="OcrAiRunButton">Lancer AI Deep OCR</sys:String>
-    <sys:String x:Key="OcrCropRegionsBadge">🖼 {0} figures/graphiques détectés — découpés automatiquement dans assets/ lors de l'enregistrement .md</sys:String>
     <!-- v3.2 Phase 1: PDF Diff & PDF Content Rename Tokens -->
     <sys:String x:Key="PdfModeCompare">Comparer PDF</sys:String>
     <sys:String x:Key="PdfCompareRun">Comparer 2 PDF</sys:String>
