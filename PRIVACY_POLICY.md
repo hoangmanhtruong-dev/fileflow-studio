@@ -1,129 +1,177 @@
 # CHÍNH SÁCH QUYỀN RIÊNG TƯ / PRIVACY POLICY
 
-**Ngày có hiệu lực / Effective Date:** 12/11/2026  
-**Ứng dụng / Application:** Batch File Renamer (BFR)  
-**Nhà phát triển / Developer:** Batch File Renamer Team  
+**Ngày có hiệu lực / Effective Date:** 26/11/2026
+**Ứng dụng / Application:** FileFlow Studio (trước đây là / formerly BFR - Batch File Renamer)
+**Nhà phát triển / Developer:** MTD Studio
 
 > Bản HTML công khai: [https://mtruongforwork.github.io/fileflow-studio/privacy.html](https://mtruongforwork.github.io/fileflow-studio/privacy.html).
 
 ---
 
-## Tiếng Việt (Vietnamese)
+## Tiếng Việt
 
-### 1. Cam kết cốt lõi: Xử lý tệp trên thiết bị
-Batch File Renamer ("BFR") là công cụ tiện ích dành cho Windows được thiết kế với nguyên tắc **Bảo vệ quyền riêng tư tối đa (Privacy by Design)**:
-- Ứng dụng **không thu thập, không truyền tải, không lưu trữ** bất kỳ thông tin cá nhân, tên tệp, đường dẫn, nội dung tệp hay siêu dữ liệu (metadata) của người dùng ra bên ngoài thiết bị.
-- Mọi thao tác quét tệp, trích xuất dữ liệu ngày tháng/EXIF, tính toán quy tắc đổi tên, ghi nhật ký phục hồi (journal) và thực thi đổi tên đều diễn ra **hoàn toàn trên máy tính cá nhân của bạn**.
-- Ứng dụng **không có máy chủ từ xa**, không có dịch vụ theo dõi hành vi và không bán dữ liệu cho bất kỳ bên thứ ba nào.
+### 1. Phạm vi và nguyên tắc
 
-### 2. Thu thập và Xử lý Dữ liệu Hệ thống Tệp
-- **Danh sách tệp và đường dẫn:** Chỉ được nạp vào bộ nhớ tạm của ứng dụng khi bạn chủ động chọn tệp/thư mục, kéo thả vào giao diện hoặc mở qua menu ngữ cảnh Windows Explorer.
-- **Siêu dữ liệu EXIF / Media:** Ứng dụng chỉ đọc các trường ngày giờ (như `DateTimeOriginal`, `DateTimeDigitized`) từ ảnh hoặc tài liệu do bạn chỉ định khi bạn áp dụng quy tắc đổi tên theo ngày tháng (`DateRule` hoặc token `{taken}`). Dữ liệu này chỉ dùng duy nhất cho mục đích tạo tên tệp mới và không bao giờ được gửi đi bất cứ đâu.
-- **Nhật ký phục hồi (Journal):** Lưu cục bộ tại `%LocalAppData%\BatchFileRenamer\journal` để phục vụ tính năng Hoàn tác (Undo) và Khôi phục sau sự cố mất điện/tắt máy đột ngột. Lịch sử và journal tự động bị xóa sau thời hạn bạn chọn trong Cài đặt (7, 30, 90 hoặc 365 ngày; mặc định 30 ngày), và bạn có thể bấm **Xoá lịch sử và dữ liệu hoàn tác ngay** để xóa toàn bộ lịch sử, journal, nhật ký Theo dõi thư mục và tệp tạm; việc này làm mất khả năng hoàn tác các lần đổi tên trước đó. Nhật ký lỗi nghiêm trọng (nếu có) được ghi cục bộ với đường dẫn tệp đã được che.
-- **Đổi tên nhanh từ menu Explorer (v1.4):** các mục con của menu chuột phải chuyển danh sách tệp và tên mẫu đổi tên cho ứng dụng cục bộ; kết quả hiện ở thông báo nhỏ, không có dữ liệu nào rời khỏi máy.
-- **Tệp danh sách (CSV/TSV/TXT) do bạn chọn (v1.4):** khi bạn bấm "Nhập từ tệp CSV…" hoặc dán danh sách vào quy tắc "Đổi tên theo danh sách", nội dung chỉ được đọc cục bộ vào ô nhập của quy tắc và lưu cùng preset nếu bạn lưu; không được gửi đi.
-- **Danh sách tệp tạm từ Explorer:** Khi chọn nhiều tệp, COM server cục bộ ghi danh sách vào `%TEMP%\BatchFileRenamer\shell`; ứng dụng đọc và xóa tệp này ngay sau khi xử lý. Tệp không được gửi qua mạng.
-- **Không có telemetry/analytics:** Ứng dụng không gửi số liệu sử dụng, lỗi hoặc thông tin thiết bị tới máy chủ nào.
+FileFlow Studio (trước đây là BFR - Batch File Renamer) là công cụ Windows để đổi tên hàng loạt và xử lý tệp, PDF, tài liệu, ảnh và âm thanh. Tệp của bạn được **xử lý trên thiết bị**. Ứng dụng không có máy chủ riêng, không có tài khoản người dùng, không có SDK quảng cáo hay phân tích, không gửi số liệu sử dụng và không bán dữ liệu.
 
-### 3. Giao tiếp giữa các tiến trình (IPC)
-- Ứng dụng sử dụng Windows Named Pipe (`BatchFileRenamer_IPC_Pipe`) và Mutex cục bộ chỉ để chuyển tiếp danh sách đường dẫn khi bạn mở thêm tệp từ Explorer vào cửa sổ ứng dụng đang mở.
-- Kênh giao tiếp này hoàn toàn nội bộ trên máy cục bộ, giới hạn trong phiên đăng nhập của người dùng hiện tại và không thể truy cập từ mạng ngoài.
+### 2. Dữ liệu hệ thống tệp
 
-### 4. Theo dõi chuột để mở Shelf (tuỳ chọn, mặc định TẮT)
-Chỉ khi bạn **bật** "Lắc chuột khi đang kéo tệp để mở Shelf" trong Cài đặt, BFR mới cài một hook chuột toàn hệ thống của Windows (`WH_MOUSE_LL`) để nhận ra cử chỉ lắc trong lúc bạn giữ nút chuột trái.
-- Chỉ dùng **vị trí con trỏ và trạng thái nút chuột trái**, xử lý ngay trong bộ nhớ.
-- **Không ghi lại, không lưu, không gửi đi** lịch sử di chuyển hay thao tác chuột.
-- Hook **không đọc bàn phím**, nội dung cửa sổ, nội dung màn hình hay nội dung tệp đang kéo.
-- Thao tác bắt đầu bên trong cửa sổ của BFR được bỏ qua.
-- Tắt tuỳ chọn (mặc định) hoặc thoát ứng dụng thì hook được gỡ ngay.
+- **Tên tệp, đường dẫn và nội dung:** chỉ được đọc khi bạn chọn tệp hoặc thư mục, kéo thả, dán, mở từ menu chuột phải File Explorer, dùng Menu Tròn (mục 5) hoặc bật Theo dõi thư mục cho một thư mục bạn chỉ định.
+- **Siêu dữ liệu ảnh và tài liệu** (ví dụ ngày chụp) chỉ được đọc cục bộ cho quy tắc hoặc công cụ bạn dùng.
+- **Nhật ký hoàn tác và lịch sử** lưu tại `%LocalAppData%\BatchFileRenamer`. Chúng tự bị xoá sau thời hạn bạn chọn trong Cài đặt (7, 30, 90 hoặc 365 ngày; mặc định 30 ngày). Nút **Xoá lịch sử và dữ liệu hoàn tác ngay** xoá toàn bộ lịch sử, nhật ký, nhật ký Theo dõi thư mục và tệp tạm; sau đó không hoàn tác được các lần đổi tên cũ.
+- **Nhật ký lỗi** (nếu có) chỉ ghi trên máy, đường dẫn tệp đã được che.
+- **Tệp tạm:** danh sách tệp do menu Explorer tạo trong `%TEMP%\BatchFileRenamer\shell` được xoá ngay sau khi đọc. Khi một tài liệu đang bị chương trình khác khoá, ứng dụng có thể tạo bản sao tạm trong `%TEMP%\BatchFileRenamer\snapshots` để đọc. Các tệp này không được gửi đi đâu.
 
-**Phím tắt toàn cục để mở Shelf (v1.4, tuỳ chọn, mặc định TẮT).** Chỉ khi bạn bật tuỳ chọn trong Cài đặt, BFR đăng ký một tổ hợp phím toàn hệ thống bằng API `RegisterHotKey` của Windows.
-- Hệ điều hành chỉ báo cho BFR khi **đúng tổ hợp bạn đã chọn** được nhấn. BFR **không cài hook bàn phím** và **không nhận hay ghi lại các phím khác**.
-- Tắt tuỳ chọn hoặc thoát ứng dụng thì tổ hợp phím được huỷ đăng ký ngay.
+### 3. Giao tiếp giữa các tiến trình
 
-### 5. Chạy nền và khởi động cùng Windows (tuỳ chọn, mặc định TẮT)
-- **Chạy nền:** đóng cửa sổ chỉ ẩn BFR vào khay hệ thống; chọn "Thoát" trong menu khay để thoát hẳn. Không tạo thêm kết nối mạng.
-- **Khởi động cùng Windows:** bản Microsoft Store đăng ký tác vụ khởi động (`StartupTask`), bật/tắt trong Cài đặt Windows > Ứng dụng > Khởi động; bản portable ghi một mục vào khoá `Run` của tài khoản hiện tại. Tắt tuỳ chọn sẽ gỡ mục đó.
-- **Cài đặt ứng dụng** được lưu cục bộ trong `%LocalAppData%\BatchFileRenamer\settings.json`.
+Named Pipe và Mutex cục bộ chỉ dùng để chuyển danh sách tệp từ lần mở sau sang cửa sổ đang chạy, trong phiên đăng nhập hiện tại. Kênh này không mở ra mạng.
 
-### 6. Quyền thực thi (Permissions)
-- Ứng dụng sử dụng năng lực `runFullTrust` trong gói MSIX (Desktop Bridge) vì đây là yêu cầu kỹ thuật bắt buộc của Windows để một phần mềm tiện ích có thể đổi tên tệp tin trên đĩa và tích hợp menu ngữ cảnh với Windows Explorer.
-- Ứng dụng chạy ở mức quyền người dùng thông thường (`asInvoker`), **hoàn toàn không yêu cầu quyền Quản trị viên (Administrator)**.
+### 4. Theo dõi chuột
 
-OCR sử dụng Windows OCR trên thiết bị. Khi bạn chọn tải mô hình tách nền ảnh hoặc phiên âm âm thanh, ứng dụng tải tệp mô hình từ GitHub hoặc Hugging Face. Ảnh và âm thanh của bạn được xử lý cục bộ.
+Ứng dụng dùng một hook chuột toàn hệ thống của Windows (`WH_MOUSE_LL`) cho hai tính năng:
 
-### 7. Mua trong ứng dụng (Microsoft Store IAP)
-- Khi người dùng kiểm tra hoặc mua gói **Pro (mua đứt trọn đời)**, ứng dụng dùng API `Windows.Services.Store` của hệ điều hành để **kiểm tra giấy phép và thực hiện giao dịch mua trực tiếp với Microsoft Store**.
-- Ứng dụng **không gửi** tên tệp, đường dẫn, nội dung tệp, siêu dữ liệu hay bất kỳ thông tin nội dung nào lên Store. Chỉ có **mã sản phẩm add-on** và phiên đăng nhập Store do chính hệ điều hành quản lý.
-- Thanh toán, thuế và hoàn tiền do Microsoft Store xử lý; ứng dụng không nhận số thẻ hay thông tin thanh toán.
-- Nếu máy đang ngoại tuyến, ứng dụng dùng giấy phép đã lưu cục bộ và giữ nguyên cấp hiện tại; không có dữ liệu nào được gửi đi.
-- Bản phân phối dạng ZIP (portable) **không** dùng Store IAP và luôn ở cấp Free.
+- **Giữ chuột giữa để mở Menu Tròn — mặc định BẬT.** Tắt trong Cài đặt → Menu tròn.
+- **Lắc chuột khi đang kéo tệp để mở Khay tệp — mặc định TẮT.** Thao tác bắt đầu trong cửa sổ của ứng dụng được bỏ qua.
 
-### 8. Kiểm tra cập nhật (bản portable, tuỳ chọn)
-- Khi người dùng **bật** chức năng “Kiểm tra cập nhật” (mặc định **TẮT**) hoặc bấm nút kiểm tra, ứng dụng gọi **một URL công khai do người dùng cấu hình** (mặc định là API “latest release” của GitHub) để đọc số phiên bản mới nhất.
-- Ứng dụng **không gửi** tên tệp, đường dẫn, nội dung tệp hay thông tin cá nhân; chỉ gửi một yêu cầu HTTP thông thường kèm User-Agent để máy chủ nhận diện ứng dụng.
-- Nếu không bật hoặc máy ngoại tuyến, ứng dụng **không** thực hiện kết nối này. Bản cài từ Microsoft Store được Store cập nhật tự động nên không dùng chức năng này.
+Hook chỉ xét trạng thái nút chuột và vị trí con trỏ ngay trong bộ nhớ. Ứng dụng **không ghi, không lưu và không gửi** thao tác chuột. Hook được gỡ khi cả hai tính năng đều tắt hoặc khi thoát ứng dụng. Ứng dụng **không cài hook bàn phím**.
 
-### 9. Liên hệ
-Nếu bạn có bất kỳ câu hỏi nào về chính sách quyền riêng tư này, vui lòng mở issue trên kho lưu trữ mã nguồn của dự án trên GitHub.
+### 5. Menu Tròn và việc nhận diện tệp đang chọn
+
+Khi bạn mở Menu Tròn (giữ chuột giữa, phím tắt bạn bật, nút tròn nổi hoặc từ ứng dụng), ứng dụng đọc ngay lúc đó các nguồn sau, chỉ để gợi ý thao tác phù hợp:
+
+- tệp đang chọn trong File Explorer hoặc trên Desktop;
+- tên cửa sổ và tiến trình đang ở phía trước;
+- đường dẫn tài liệu đang mở trong Word, Excel hoặc PowerPoint;
+- với trình duyệt hoặc trình đọc PDF: địa chỉ tệp trên máy (`file:///`) ở thanh địa chỉ, hoặc tên cửa sổ đối chiếu với danh sách tệp gần đây của Windows. Địa chỉ trang web không được dùng;
+- danh sách tệp gần đây của Windows (để gợi ý nhanh);
+- danh sách tệp đang có trong clipboard.
+
+Thông tin này không được gửi ra khỏi thiết bị và việc nhận diện không ghi đè clipboard. Nút tròn nổi mặc định bật và tắt được trong Cài đặt.
+
+### 6. Clipboard và phím tắt toàn cục
+
+- Ngoài Menu Tròn, clipboard chỉ được đọc khi bạn dán tệp hoặc nhập danh sách, preset từ clipboard.
+- Phím tắt toàn cục (mở Khay tệp, mở Menu Tròn) **mặc định tắt**. Khi bật, ứng dụng đăng ký đúng tổ hợp bạn chọn bằng `RegisterHotKey`; Windows chỉ báo khi tổ hợp đó được nhấn.
+
+### 7. Chạy nền và khởi động cùng Windows
+
+Cả hai **mặc định tắt**. Chạy nền chỉ ẩn cửa sổ xuống khay hệ thống. Bản Microsoft Store dùng tác vụ khởi động của Windows (`StartupTask`); bản portable ghi một mục vào khoá `Run` của tài khoản hiện tại. Cài đặt lưu trong `%LocalAppData%\BatchFileRenamer\settings.json`.
+
+### 8. OCR và công cụ media
+
+Nhận diện chữ dùng Windows OCR trên thiết bị. Tách nền ảnh và chuyển giọng nói thành chữ chạy trên thiết bị bằng mô hình mà **bạn chọn tải**. Khi tải, ứng dụng lấy tệp mô hình từ GitHub hoặc Hugging Face; như mọi lượt tải, máy chủ đó nhận địa chỉ IP và thông tin yêu cầu thông thường, theo chính sách riêng của họ. **Ảnh, âm thanh và tài liệu của bạn không được tải lên.**
+
+### 9. Quyền thực thi
+
+Gói MSIX khai báo `runFullTrust` để đổi tên và xử lý tệp trên đĩa, tích hợp menu File Explorer và dòng lệnh `bfr`. Ứng dụng chạy với quyền người dùng thông thường và không yêu cầu quyền Quản trị viên.
+
+### 10. Gói Pro, mua trong ứng dụng và dùng thử
+
+- Khi kiểm tra hoặc mua **Pro (mua một lần)**, ứng dụng dùng API `Windows.Services.Store`. Chỉ mã sản phẩm add-on và phiên đăng nhập Store do Windows quản lý được dùng; tên tệp và nội dung không được gửi. Microsoft Store xử lý thanh toán; ứng dụng không nhận thông tin thẻ.
+- Trạng thái giấy phép, thời gian dùng thử và khoá kích hoạt (nếu bạn nhập) được lưu trên máy. Khi ngoại tuyến, ứng dụng dùng giấy phép đã lưu.
+- Bản portable (ZIP) không dùng mua hàng qua Store.
+
+### 11. Kiểm tra cập nhật (chỉ bản portable)
+
+**Mặc định tắt.** Khi bạn bật hoặc bấm kiểm tra, ứng dụng gọi một URL công khai (mặc định là API bản phát hành mới nhất của GitHub) để đọc số phiên bản, không kèm tệp hay thông tin cá nhân. Bản cài từ Microsoft Store do Store cập nhật và không dùng chức năng này.
+
+### 12. Lưu trữ và lựa chọn của bạn
+
+Dữ liệu ứng dụng nằm trên máy bạn. Gỡ ứng dụng có thể không xoá dữ liệu trong `%LocalAppData%\BatchFileRenamer`; hãy dùng nút xoá trong Cài đặt trước khi gỡ hoặc xoá thư mục đó.
+
+### 13. Trẻ em
+
+Ứng dụng không hướng tới trẻ em và không cố ý thu thập dữ liệu của trẻ em.
+
+### 14. Thay đổi chính sách
+
+Bản mới được công bố tại trang này kèm ngày có hiệu lực mới.
+
+### 15. Liên hệ
+
+Câu hỏi về quyền riêng tư: mở issue tại https://github.com/mtruongforwork/BFR-MTD-Studio/issues hoặc dùng địa chỉ liên hệ trên trang Store của ứng dụng.
 
 ---
 
 ## English
 
-### 1. Core Commitment: On-device file processing
-Batch File Renamer ("BFR") is a Windows utility built with **Privacy by Design**:
-- The application **does not collect, transmit, or store** any personal data, file names, file paths, file contents, or metadata outside of your device.
-- All file scanning, date/EXIF metadata extraction, rule preview computation, rollback journals, and renaming executions take place **entirely on your local machine**.
-- The app operates **without remote servers**, does not include third-party tracking or analytics SDKs, and never sells data.
+### 1. Scope and principles
 
-### 2. File System Data Access
-- **Files and Paths:** Only accessed in memory when you explicitly select files/folders, drag and drop them into the app window, or invoke the app via Windows File Explorer context menu.
-- **EXIF / Media Metadata:** Read locally only when you use date-based renaming rules (such as `DateRule` or `{taken}` token). Metadata is used solely to construct the target file names and never leaves your computer.
-- **Rollback Journals:** Stored locally in `%LocalAppData%\BatchFileRenamer\journal` exclusively to support Undo and crash recovery. History and journals are deleted automatically after the retention period you choose in Settings (7, 30, 90 or 365 days; default 30), and you can press **Clear history and undo data now** to delete all history, journals, watch-folder logs and temporary files at once; doing so removes the ability to undo earlier renames. Crash reports (if any) are written locally with file paths redacted.
-- **Quick rename from the Explorer menu (v1.4):** the right-click submenu items pass the file list and a preset name to the local app; the result is shown as a small notification and no data leaves your device.
-- **List files (CSV/TSV/TXT) you choose (v1.4):** when you press "Import from CSV…" or paste a list into the "Rename by list" rule, the content is only read locally into the rule's input box and saved with the preset if you save one; it is never transmitted.
-- **Temporary Explorer file lists:** When many files are selected, the local COM server writes the list to `%TEMP%\BatchFileRenamer\shell`; the app reads and deletes it immediately after processing. The file is never transmitted over a network.
-- **No telemetry/analytics:** The app does not send usage data, error reports, or device information to any server.
+FileFlow Studio (formerly BFR - Batch File Renamer) is a Windows tool for batch renaming and for working with files, PDFs, documents, images and audio. Your files are **processed on your device**. The app has no servers of its own, no user accounts, no advertising or analytics SDKs, sends no usage data and never sells data.
 
-### 3. Inter-Process Communication (IPC)
-- Local Named Pipes and Mutexes are used only to pass file paths to the running instance when multiple files are opened from File Explorer.
-- Communication is restricted to the local user session.
+### 2. File system data
 
-### 4. Mouse monitoring to open Shelf (optional, off by default)
-Only when you **turn on** "Shake the mouse while dragging files to open Shelf" in Settings does BFR install a system-wide Windows mouse hook (`WH_MOUSE_LL`) to recognise the shake gesture while you hold the left mouse button.
-- Uses only the **pointer position and left-button state**, processed in memory.
-- **Never records, stores or transmits** your mouse movement or clicks.
-- The hook **does not read the keyboard**, window contents, screen contents or the contents of files being dragged.
-- Gestures that start inside a BFR window are ignored.
-- Turning the option off (the default) or quitting the app removes the hook immediately.
+- **File names, paths and contents** are read only when you select files or folders, drag and drop or paste them, open them from the File Explorer context menu, use the radial menu (section 5), or turn on folder watching for a folder you choose.
+- **Photo and document metadata** (such as capture date) is read locally, only for the rule or tool you use.
+- **Undo journals and history** are stored in `%LocalAppData%\BatchFileRenamer`. They are deleted automatically after the retention period you choose in Settings (7, 30, 90 or 365 days; default 30). **Clear history and undo data now** deletes all history, journals, watch-folder logs and temporary files; earlier renames can no longer be undone.
+- **Crash reports** (if any) are written only on your device, with file paths redacted.
+- **Temporary files:** file lists created by the Explorer menu in `%TEMP%\BatchFileRenamer\shell` are deleted right after they are read. When a document is locked by another program, the app may make a temporary copy in `%TEMP%\BatchFileRenamer\snapshots` to read it. These files are never sent anywhere.
 
-**Global hotkey to open Shelf (v1.4, optional, off by default).** Only when you turn the option on in Settings does BFR register a system-wide key combination through the Windows `RegisterHotKey` API.
-- The operating system notifies BFR only when **exactly the combination you chose** is pressed. BFR **installs no keyboard hook** and **does not receive or record any other keys**.
-- Turning the option off or quitting the app unregisters the combination immediately.
+### 3. Inter-process communication
 
-### 5. Background mode and start with Windows (optional, off by default)
-- **Background mode:** closing the window only hides BFR to the system tray; choose "Exit" in the tray menu to quit. No additional network connections.
-- **Start with Windows:** the Microsoft Store build registers a startup task (`StartupTask`), toggled in Windows Settings > Apps > Startup; the portable build writes an entry under the current user's `Run` key. Turning the option off removes it.
-- **App settings** are stored locally in `%LocalAppData%\BatchFileRenamer\settings.json`.
+A local named pipe and mutex are used only to pass file lists from a later launch to the running window, within your user session. They are not exposed to the network.
 
-### 6. Permissions
-- The app utilizes the `runFullTrust` capability in its MSIX package as required by Windows Desktop Bridge applications to perform file system rename operations and register File Explorer context menus.
-- The app runs strictly as a standard user process (`asInvoker`) and **never requests Administrator privileges**.
+### 4. Mouse monitoring
 
-OCR uses Windows OCR on your device. When you choose to download a background removal or transcription model, the app downloads model files from GitHub or Hugging Face. Your images and audio are processed locally.
+The app uses a Windows system-wide mouse hook (`WH_MOUSE_LL`) for two features:
 
-### 7. In-app purchase (Microsoft Store IAP)
-- When you check or buy the **Pro (lifetime) add-on**, the app uses the operating system's `Windows.Services.Store` API to **verify the license and complete the purchase directly with the Microsoft Store**.
-- The app **never sends** file names, paths, file contents, metadata or any content data to the Store. Only the **add-on product ID** and the Store session managed by the operating system are involved.
-- Payment, taxes and refunds are handled by the Microsoft Store; the app never sees your card details.
-- When offline, the app uses the locally cached license and keeps your current tier; nothing is transmitted.
-- The portable ZIP distribution **does not** use Store IAP and always stays on the Free tier.
+- **Hold the middle mouse button to open the radial menu — ON by default.** Turn it off in Settings → Radial menu.
+- **Shake the mouse while dragging files to open Shelf — OFF by default.** Gestures that start inside the app’s windows are ignored.
 
-### 8. Update check (portable build, opt-in)
-- When you **enable** “Check for updates” (off by default) or press the check button, the app calls **a public URL configured by you** (by default the GitHub “latest release” API) to read the newest version number.
-- The app **never sends** file names, paths, file contents or personal information; it only makes a normal HTTP request with a User-Agent so the server can identify the app.
-- If the option is off or the machine is offline, the app makes **no** such connection. The Microsoft Store build updates automatically and does not use this feature.
+The hook only evaluates mouse button state and pointer position in memory. The app **never records, stores or transmits** your mouse activity. The hook is removed when both features are off or when the app exits. The app **installs no keyboard hook**.
 
-### 9. Contact
-For questions regarding this privacy policy, please open an issue on the official GitHub repository.
+### 5. Radial menu and detecting the selected files
+
+When you open the radial menu (middle-button hold, a shortcut you enabled, the floating button, or from the app), the app reads the following at that moment, only to offer matching actions:
+
+- the files selected in File Explorer or on the Desktop;
+- the title and process of the window in front;
+- the path of the document open in Word, Excel or PowerPoint;
+- for browsers and PDF readers: a local file address (`file:///`) in the address bar, or the window title matched against the Windows recent files list. Web addresses are not used;
+- the Windows recent files list (for quick picks);
+- a file list currently on the clipboard.
+
+None of this leaves your device, and detection never overwrites the clipboard. The floating button is on by default and can be turned off in Settings.
+
+### 6. Clipboard and global shortcuts
+
+- Outside the radial menu, the clipboard is read only when you paste files or import a list or preset from it.
+- Global shortcuts (open Shelf, open the radial menu) are **off by default**. When enabled, the app registers exactly the combination you choose with `RegisterHotKey`; Windows notifies it only when that combination is pressed.
+
+### 7. Background mode and start with Windows
+
+Both are **off by default**. Background mode only hides the window to the system tray. The Microsoft Store build uses a Windows startup task (`StartupTask`); the portable build writes an entry under the current user’s `Run` key. Settings are stored in `%LocalAppData%\BatchFileRenamer\settings.json`.
+
+### 8. OCR and media tools
+
+Text recognition uses Windows OCR on your device. Background removal and transcription run on your device with models **you choose to download**. For a download, the app fetches model files from GitHub or Hugging Face; as with any download, that server receives your IP address and ordinary request information under its own policy. **Your images, audio and documents are not uploaded.**
+
+### 9. Permissions
+
+The MSIX package declares `runFullTrust` to rename and process files on disk, integrate with the File Explorer menu and provide the `bfr` command line tool. The app runs as a standard user and never requests administrator rights.
+
+### 10. Pro, in-app purchase and trial
+
+- To check or buy **Pro (one-time purchase)**, the app uses the `Windows.Services.Store` API. Only the add-on product ID and the Store session managed by Windows are involved; file names and contents are not sent. Microsoft Store handles payment; the app never sees card details.
+- License state, trial dates and an activation key (if you enter one) are stored on your device. Offline, the app uses the stored license.
+- The portable (ZIP) build does not use Store purchases.
+
+### 11. Update check (portable build only)
+
+**Off by default.** When you enable it or press the check button, the app calls a public URL (by default the GitHub latest-release API) to read a version number, without files or personal information. The Microsoft Store build is updated by the Store and does not use this feature.
+
+### 12. Retention and your choices
+
+App data stays on your device. Uninstalling may not remove data in `%LocalAppData%\BatchFileRenamer`; use the clear button in Settings before uninstalling, or delete that folder.
+
+### 13. Children
+
+The app is not directed at children and does not knowingly collect children’s data.
+
+### 14. Changes
+
+A new version will be published on this page with a new effective date.
+
+### 15. Contact
+
+Privacy questions: open an issue at https://github.com/mtruongforwork/BFR-MTD-Studio/issues or use the contact address on the app’s Store listing.

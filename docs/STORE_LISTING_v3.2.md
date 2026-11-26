@@ -4,7 +4,7 @@ Dựa trên `STORE_LISTING_v3.0.md` (bản đã sửa câu chữ về xử lý c
 
 ## Chú thích ảnh (ô caption, tối đa 200 ký tự)
 
-Ảnh nằm ở `docs/store-assets/v3.2/` (PNG 1920×1080, chữ trong ảnh là tiếng Anh).
+Ảnh PNG 1920×1080: bản tiếng Anh ở `docs/store-assets/v3.2/` (dùng cho en-US), bản tiếng Việt cùng tên ở `docs/store-assets/v3.2/vi/` (dùng cho vi-VN).
 
 | Ảnh | en-US | vi-VN |
 | :--- | :--- | :--- |

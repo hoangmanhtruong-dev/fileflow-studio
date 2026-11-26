@@ -36,3 +36,23 @@ Tất cả dùng giấy phép cho phép phân phối thương mại (MIT / BSD-2
 Lưu ý khi nâng cấp: **PDFsharp từ 6.5.0 đổi sang AGPL-3.0** — không nâng lên 6.5 trở đi khi chưa có quyết định về giấy phép. Bản 6.2.x (MIT) được ghim cố định trong `BFR.Documents.csproj`.
 
 Mã hoá PDF của BFR là **AES-128** (PDF 1.6, bộ lọc `/AESV2`). AES-256 chưa được dùng để ghi vì `Windows.Data.Pdf` (bộ dựng thumbnail/OCR/PDF → ảnh của Windows) không mở được tệp AES-256; BFR vẫn mở khoá được tệp AES-256 do trình khác tạo.
+
+## Thư viện AI cục bộ, âm thanh, giao diện và siêu dữ liệu (`BFR.Media`, `BFR.App`, `BFR.Core`)
+
+| Thư viện | Phiên bản | Tác giả / bản quyền | Giấy phép | Dùng để |
+|---|---|---|---|---|
+| Microsoft.ML.OnnxRuntime | 1.20.1 | © Microsoft Corporation | MIT | Chạy mô hình ONNX tách nền ảnh cục bộ trên CPU |
+| Whisper.net & Whisper.net.Runtime (`whisper.cpp`) | 1.7.4 | Sandro Hanea / Georgi Gerganov | MIT | Chuyển giọng nói thành văn bản (TXT/SRT/VTT) ngoại tuyến |
+| NAudio | 2.2.1 | Mark Heath & contributors | MIT | Giải mã và chuẩn hoá âm thanh 16 kHz mono cho Whisper |
+| WPF-UI | 4.3.0 | lepo.co / Leszek Pomianowski | MIT | Thành phần giao diện Fluent / WPF |
+| MetadataExtractor | 2.9.3 | Drew Noakes | Apache-2.0 | Đọc siêu dữ liệu EXIF/XMP/IPTC của ảnh và tệp media |
+
+## Mô hình AI tải theo yêu cầu (không đóng gói sẵn trong MSIX)
+
+Ứng dụng **không** đóng gói sẵn trọng số mô hình trong bộ cài. Chỉ khi người dùng chủ động bấm tải trong mục Media/AI, tệp mô hình mới được tải về thư mục `%LocalAppData%` và chạy hoàn toàn ngoại tuyến:
+
+| Mô hình | Tệp | Nguồn gốc / phân phối | Giấy phép |
+|---|---|---|---|
+| U²-Net Lite (tách nền nhanh) | `u2netp.onnx` | U²-Net (Xuebin Qin et al., Apache-2.0), phân phối qua `danielgatis/rembg` (MIT) | Apache-2.0 / MIT |
+| IS-Net General Use (tách nền HD) | `isnet-general-use.onnx` | DIS / IS-Net (Xuebin Qin et al., Apache-2.0), phân phối qua `danielgatis/rembg` (MIT) | Apache-2.0 / MIT |
+| Whisper GGML (`tiny`, `base`, `small`) | `ggml-tiny.bin`, `ggml-base.bin`, `ggml-small.bin` | OpenAI Whisper (MIT), chuyển đổi GGML bởi `ggerganov/whisper.cpp` (MIT) | MIT |
