@@ -228,7 +228,7 @@ public static class ShellIntegration
         using var progId = classes.CreateSubKey(ExplorerCommandProgId, writable: true);
         if (progId != null)
         {
-            progId.SetValue(null, "Batch File Renamer Explorer Command");
+            progId.SetValue(null, "FileFlow Studio Explorer Command");
             using var progIdClsid = progId.CreateSubKey("CLSID", writable: true);
             progIdClsid?.SetValue(null, $"{{{ExplorerCommandClsid}}}");
         }
@@ -294,7 +294,7 @@ public static class ShellIntegration
         var sb = new StringBuilder();
         sb.AppendLine("Windows Registry Editor Version 5.00");
         sb.AppendLine();
-        sb.AppendLine("; Batch File Renamer - Context Menu Registration");
+        sb.AppendLine("; FileFlow Studio - Context Menu Registration");
 
         if (useCom)
         {
@@ -309,7 +309,7 @@ public static class ShellIntegration
             sb.AppendLine($"@=\"{ExplorerCommandProgId}\"");
             sb.AppendLine();
             sb.AppendLine($"[HKEY_CURRENT_USER\\Software\\Classes\\{ExplorerCommandProgId}]");
-            sb.AppendLine("@=\"Batch File Renamer Explorer Command\"");
+            sb.AppendLine("@=\"FileFlow Studio Explorer Command\"");
             sb.AppendLine();
             sb.AppendLine($"[HKEY_CURRENT_USER\\Software\\Classes\\{ExplorerCommandProgId}\\CLSID]");
             sb.AppendLine($"@=\"{{{ExplorerCommandClsid}}}\"");

@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
-    <sys:String x:Key="WindowTitle">Batch File Renamer</sys:String>
+    <sys:String x:Key="WindowTitle">FileFlow Studio</sys:String>
     <sys:String x:Key="PresetLabel">Préréglage :</sys:String>
     <sys:String x:Key="AddFiles">_Ajouter des fichiers</sys:String>
     <sys:String x:Key="AddFolder">Ajouter un _dossier</sys:String>
@@ -77,7 +77,7 @@
     <sys:String x:Key="Upgrade">_Passer à Pro</sys:String>
     <sys:String x:Key="ExportReport">_Exporter le rapport</sys:String>
     <sys:String x:Key="PresetLibrary">Bibliothèque de _préréglages</sys:String>
-    <sys:String x:Key="UpgradeTitle">Passer à Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="UpgradeTitle">Passer à FileFlow Studio Pro</sys:String>
     <sys:String x:Key="UpgradeDescription">Pro débloque : chaînes de règles illimitées, date de prise de vue EXIF et date de création des médias, analyse récursive illimitée, annulation multi-étapes (30 jours), préréglages illimités, export de rapports CSV/JSON et l'outil en ligne de commande bfr.</sys:String>
 
     <sys:String x:Key="UpgradeTrial">Essayer Pro gratuitement pendant 30 jours</sys:String>
@@ -208,7 +208,7 @@
     <sys:String x:Key="SettingsEraseDoneFailed">{0} fichiers supprimés ; {1} n'ont pas pu être supprimés (en cours d'utilisation).</sys:String>
     <sys:String x:Key="SettingsAbout">À PROPOS</sys:String>
     <sys:String x:Key="SettingsVersion">Version {0}</sys:String>
-    <sys:String x:Key="SettingsClose">Fermer</sys:String>    <sys:String x:Key="UpgradeHeader">Passer à Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="SettingsClose">Fermer</sys:String>    <sys:String x:Key="UpgradeHeader">Passer à FileFlow Studio Pro</sys:String>
     <sys:String x:Key="UpgradeSubtitle">Pro est gratuit pendant 30 jours. Essayez toutes ses fonctions.</sys:String>
     <sys:String x:Key="UpgradeContext">La fonctionnalité « {0} » est réservée à Pro.</sys:String>
     <sys:String x:Key="UpgradeColumnFree">Free</sys:String>
@@ -238,7 +238,7 @@
     <sys:String x:Key="UpgradeKeyError_BadFormat">Format de clé incorrect. Une clé ressemble à BFR-XXXXX-XXXXX-XXXXX-XXXXX (5 groupes de 5 caractères).</sys:String>
     <sys:String x:Key="UpgradeKeyError_BadChecksum">Clé invalide (vérifiez chaque caractère). Contactez le vendeur pour une nouvelle clé.</sys:String>
     <sys:String x:Key="UpgradeTrialRemaining">Il reste {0} jours d'essai Pro.</sys:String>
-    <sys:String x:Key="LicenseInfoTitle">Batch File Renamer Pro</sys:String>
+    <sys:String x:Key="LicenseInfoTitle">FileFlow Studio Pro</sys:String>
     <sys:String x:Key="LicenseInfoSubtitle">Pro est actif sur cet appareil.</sys:String>
     <sys:String x:Key="LicenseInfoStatus">État</sys:String>
     <sys:String x:Key="LicenseInfoActive">Actif</sys:String>
@@ -422,7 +422,7 @@
     <sys:String x:Key="RateApp">⭐ Évaluer sur le Microsoft Store</sys:String>
     <sys:String x:Key="RateAppTitle">Évaluer BFR</sys:String>
     <sys:String x:Key="RateAppPrompt">Appréciez-vous BFR ? Prenez un instant pour nous évaluer sur le Microsoft Store !</sys:String>
-    <sys:String x:Key="TrayOpen">Ouvrir Batch File Renamer</sys:String>
+    <sys:String x:Key="TrayOpen">Ouvrir FileFlow Studio</sys:String>
     <sys:String x:Key="TrayShelf">Ouvrir le Shelf</sys:String>
     <sys:String x:Key="TrayExit">Quitter</sys:String>
     <sys:String x:Key="ShelfButton">Shelf</sys:String>
@@ -523,7 +523,7 @@
     <sys:String x:Key="RuleDescTemplate">Construire le nom à partir d'un modèle : {name}, {n}, {created}…</sys:String>
     <sys:String x:Key="RuleDescListMap">Coller une liste depuis Excel : ancien nom → nouveau nom (ou par ordre).</sys:String>
     <sys:String x:Key="RuleDescReplaceDict">Plusieurs paires chercher → remplacer appliquées en une passe.</sys:String>
-    <sys:String x:Key="EmptyTips">Astuce : secouez la souris en faisant glisser des fichiers pour ouvrir le Plateau · raccourci global (Paramètres) · ou clic droit dans l'Explorateur → Batch File Renamer.</sys:String>
+    <sys:String x:Key="EmptyTips">Astuce : secouez la souris en faisant glisser des fichiers pour ouvrir le Plateau · raccourci global (Paramètres) · ou clic droit dans l'Explorateur → Batch Rename with FileFlow Studio.</sys:String>
     <sys:String x:Key="FeatureLimitListRows">Jusqu'à {0} lignes</sys:String>
     <sys:String x:Key="CoreInvalidName">Nom invalide : {0}</sys:String>
     <sys:String x:Key="CoreCollisionOutside">Le nouveau nom correspond à un fichier ou dossier hors du lot</sys:String>
@@ -793,6 +793,7 @@
     <sys:String x:Key="CoreWorkflowStepFailed">L'étape a échoué lors de la simulation</sys:String>
     <sys:String x:Key="CoreWorkflowStepError">Étape {0} ({1}) : {2}</sys:String>
     <sys:String x:Key="CoreWorkflowUnknownStep">Type d'étape non pris en charge</sys:String>
+    <sys:String x:Key="CoreWorkflowDocStepNeedsRunner">Les étapes de document (PDF/Office) ne s'exécutent que via Watch Folder ou la commande bfr workflow run</sys:String>
     <sys:String x:Key="CoreToolNoFiles">Aucun fichier pour l'instant. Ajoutez des fichiers ou des dossiers ci-dessus.</sys:String>
     <sys:String x:Key="CoreToolNoImageEngine">Cette fonction n'est disponible que sous Windows.</sys:String>
     <sys:String x:Key="CoreToolScanning">Analyse en cours…</sys:String>
@@ -1224,4 +1225,149 @@
     <sys:String x:Key="OcrSearchablePdfButton">Exporter en PDF consultable</sys:String>
     <sys:String x:Key="OcrCopyText">Copier le texte</sys:String>
     <sys:String x:Key="DocsNoFileLoaded">Déposez un fichier DOCX, XLSX, PPTX, Markdown, CSV, PDF ou une image pour commencer.</sys:String>
+    <!-- FileFlow Studio v3.1 Floating Orb, Command-First Home & PDF Studio Upgrades -->
+    <sys:String x:Key="FloatingOrbTooltip">FileFlow Studio — Cliquer pour le menu radial · Glisser pour déplacer · Déposer des fichiers</sys:String>
+    <sys:String x:Key="OrbMenuOpenRadial">Ouvrir le menu radial</sys:String>
+    <sys:String x:Key="OrbMenuHide">Masquer le bouton flottant</sys:String>
+    <sys:String x:Key="TrayToggleOrb">Afficher / Masquer le bouton flottant</sys:String>
+    <sys:String x:Key="SettingsFloatingOrb">Afficher le bouton flottant sur le Bureau et toutes les applications</sys:String>
+    <sys:String x:Key="SettingsFloatingOrbHint">Bouton flottant toujours visible ; cliquez ou déposez des fichiers dessus pour ouvrir le menu radial.</sys:String>
+    <sys:String x:Key="HomeSearchPlaceholder">Rechercher un outil (ex. compresser PDF, scinder, OCR, renommer...)</sys:String>
+    <sys:String x:Key="HomeSubtitleV3">PDF Studio, Office &amp; OCR, outils image et renommage par lots — 100% hors ligne.</sys:String>
+    <sys:String x:Key="HomeDropCompactTitle">Déposez n'importe quel fichier ou dossier ici</sys:String>
+    <sys:String x:Key="HomeDropCompactHint">FileFlow Studio détecte vos fichiers et propose des actions immédiates</sys:String>
+    <sys:String x:Key="HomePickFilesBtn">Parcourir…</sys:String>
+    <sys:String x:Key="PdfStatusCompleted">Terminé.</sys:String>
+    <!-- v3.2 Free vs Pro Features (PDF Studio & Docs/OCR) -->
+    <sys:String x:Key="FeaturePdfUnlimitedPages">Organisation, scission et fusion PDF illimitées</sys:String>
+    <sys:String x:Key="FeatureLimitPdfPages">{0} pages · {1} fichiers</sys:String>
+    <sys:String x:Key="FeaturePdfSecurityAndStamp">Mot de passe PDF (AES-128), filigrane et numéros de page</sys:String>
+    <sys:String x:Key="FeatureOfflineOcr">OCR hors ligne illimité</sys:String>
+    <sys:String x:Key="FeatureLimitOcrPages">Jusqu'à {0} pages</sys:String>
+    <sys:String x:Key="FeatureOfficeConversion">PDF → Word/Markdown et XLSX → JSON</sys:String>
+    <sys:String x:Key="FeatureDocumentBatch">Traitement par lots des PDF et documents</sys:String>
+    <sys:String x:Key="FeatureOfficeDeepClean">Nettoyage par lots des métadonnées Office</sys:String>
+    <sys:String x:Key="OcrStructuredLayout">Structure intelligente (Titres · Tableaux · Fusion de paragraphes)</sys:String>
+    <!-- v3.2 Phase 1: PDF Diff & PDF Content Rename Tokens -->
+    <sys:String x:Key="PdfModeCompare">Comparer PDF</sys:String>
+    <sys:String x:Key="PdfCompareRun">Comparer 2 PDF</sys:String>
+    <sys:String x:Key="FeaturePdfDiffAndContentRename">Comparaison PDF illimitée et renommage par contenu PDF ({pdf.*})</sys:String>
+    <sys:String x:Key="FeatureLimitPdfDiffPages">Jusqu'à {0} pages</sys:String>
+    <sys:String x:Key="TokenGroupPdf">PDF (Pro)</sys:String>
+    <sys:String x:Key="TokenDescPdfTitle">Titre des métadonnées du PDF</sys:String>
+    <sys:String x:Key="TokenDescPdfAuthor">Auteur des métadonnées du PDF</sys:String>
+    <sys:String x:Key="TokenDescPdfPages">Nombre total de pages du PDF</sys:String>
+    <sys:String x:Key="TokenDescPdfFirstLine">Première ligne de texte de la page 1</sys:String>
+    <sys:String x:Key="TokenDescPdfMatch">Extraire un identifiant/numéro par Regex du PDF</sys:String>
+    <!-- v3.2 Phase 2: Universal AI Markdown Converter (MarkItDown) -->
+    <sys:String x:Key="DocsTargetPdfTitle">PDF prêt à imprimer</sys:String>
+    <sys:String x:Key="DocsTargetAiMdTitle">Markdown prêt pour l'IA</sys:String>
+    <sys:String x:Key="DocsConvertToMdRun">Exporter en Markdown (.md)</sys:String>
+    <sys:String x:Key="DocsMdFrontmatter">Inclure l'en-tête YAML (source, auteur, sections)</sys:String>
+    <sys:String x:Key="DocsMdMergeBundle">Fusionner plusieurs fichiers en 1 pack Markdown (avec sommaire pour NotebookLM / RAG)</sys:String>
+    <sys:String x:Key="DocsMdPreviewBtn">Aperçu Markdown</sys:String>
+    <sys:String x:Key="DocsMdCopyForAi">Copier pour ChatGPT / Claude</sys:String>
+    <!-- v3.2 Phase 3: Media & Clean Studio -->
+    <sys:String x:Key="NavMediaClean">Médias &amp; Nettoyage</sys:String>
+    <sys:String x:Key="MediaTabDuplicates">Doublons &amp; Images similaires</sys:String>
+    <sys:String x:Key="MediaTabRemoveBg">Suppression fond IA</sys:String>
+    <sys:String x:Key="MediaTabTranscribe">Transcription Audio/Vidéo</sys:String>
+    <sys:String x:Key="MediaDupScanBtn">Analyser les doublons</sys:String>
+    <sys:String x:Key="MediaDupRecycleBtn">Envoyer la sélection à la Corbeille</sys:String>
+    <sys:String x:Key="MediaDupExactMode">Doublons exacts (SHA-256)</sys:String>
+    <sys:String x:Key="MediaDupSimilarMode">Images similaires (Perceptual dHash)</sys:String>
+    <!-- v3.2 Phase 4: Offline AI Background Remover -->
+    <sys:String x:Key="MediaBgRunBtn">Supprimer le fond (IA hors ligne)</sys:String>
+    <sys:String x:Key="MediaBgSelectImages">Choisir des images (ou glisser-déposer)…</sys:String>
+    <sys:String x:Key="MediaBgTransparent">Transparent (PNG)</sys:String>
+    <sys:String x:Key="MediaBgWhite">Fond blanc</sys:String>
+    <sys:String x:Key="MediaBgBlue">Fond bleu ID</sys:String>
+    <sys:String x:Key="MediaBgModelReady">✓ Modèle installé localement</sys:String>
+    <!-- v3.2 Phase 5: Offline Audio/Video Transcriber (Whisper.net) -->
+    <sys:String x:Key="MediaWhisperRunBtn">Transcrire hors ligne (Whisper)</sys:String>
+    <sys:String x:Key="MediaWhisperSelectFile">Choisir un fichier Audio / Vidéo…</sys:String>
+    <sys:String x:Key="MediaWhisperLangLabel">LANGUE AUDIO</sys:String>
+    <sys:String x:Key="MediaWhisperExportTxt">Enregistrer .txt</sys:String>
+    <sys:String x:Key="MediaWhisperExportSrt">Enregistrer sous-titres .srt</sys:String>
+    <sys:String x:Key="MediaWhisperExportVtt">Enregistrer .vtt</sys:String>
+
+    <!-- Khung cửa sổ kiểu macOS (v3.2) -->
+    <sys:String x:Key="MacSectionPdf">PDF</sys:String>
+    <sys:String x:Key="MacSectionDocs">Documents</sys:String>
+    <sys:String x:Key="MacSectionFiles">Fichiers et images</sys:String>
+    <sys:String x:Key="MacSectionLibrary">Bibliothèque</sys:String>
+    <sys:String x:Key="MacSectionFavorites">Favoris</sys:String>
+    <sys:String x:Key="MacNavDuplicates">Fichiers en double</sys:String>
+    <sys:String x:Key="MacNavRemoveBg">Supprimer l’arrière-plan</sys:String>
+    <sys:String x:Key="MacNavTranscribe">Transcrire l’audio</sys:String>
+    <sys:String x:Key="MacSidebarSearch">Rechercher</sys:String>
+    <sys:String x:Key="MacToolbarSearch">Rechercher un outil</sys:String>
+    <sys:String x:Key="MacToolbarSidebar">Afficher ou masquer la barre latérale</sys:String>
+    <sys:String x:Key="MacToolbarBack">Précédent</sys:String>
+    <sys:String x:Key="MacToolbarForward">Suivant</sys:String>
+    <sys:String x:Key="MacToolbarInspector">Afficher ou masquer l’inspecteur</sys:String>
+    <sys:String x:Key="MacAccentBlue">Bleu</sys:String>
+    <sys:String x:Key="MacAccentPurple">Violet</sys:String>
+    <sys:String x:Key="MacAccentPink">Rose</sys:String>
+    <sys:String x:Key="MacAccentRed">Rouge</sys:String>
+    <sys:String x:Key="MacAccentOrange">Orange</sys:String>
+    <sys:String x:Key="MacAccentYellow">Jaune</sys:String>
+    <sys:String x:Key="MacAccentGreen">Vert</sys:String>
+    <sys:String x:Key="MacAccentGraphite">Graphite</sys:String>
+    <sys:String x:Key="MacTabRules">Règles</sys:String>
+    <sys:String x:Key="MacTabDetails">Détails</sys:String>
+    <sys:String x:Key="MacTraceEmpty">Sélectionnez un fichier pour voir l’effet de chaque règle sur son nom.</sys:String>
+    <sys:String x:Key="MacSearchFiles">Filtrer</sys:String>
+    <sys:String x:Key="MacRenameAdd">Ajouter des fichiers ou des dossiers</sys:String>
+    <sys:String x:Key="MacDismiss">Fermer</sys:String>
+    <sys:String x:Key="MacUndo">Annuler</sys:String>
+    <!-- v3.2 P6: Start, All tools, library pages -->
+    <sys:String x:Key="MacToolsNoMatch">Aucun outil ne correspond.</sys:String>
+    <sys:String x:Key="MacGreetingMorning">Bonjour</sys:String>
+    <sys:String x:Key="MacGreetingAfternoon">Bon après-midi</sys:String>
+    <sys:String x:Key="MacGreetingEvening">Bonsoir</sys:String>
+    <sys:String x:Key="MacHomeDropHint">Choisissez ou déposez des fichiers, puis l’action voulue. Tout s’exécute sur votre PC.</sys:String>
+    <sys:String x:Key="MacHomeRecent">Récents</sys:String>
+    <sys:String x:Key="MacHomeAllHistory">Voir l’historique</sys:String>
+    <sys:String x:Key="MacHomeRecentEmpty">Rien pour l’instant. Vos dernières opérations apparaîtront ici.</sys:String>
+    <sys:String x:Key="MacHomeFavoritesHint">Cliquez sur ★ d’un outil dans « Tous les outils » pour l’épingler ici et dans la barre latérale.</sys:String>
+    <sys:String x:Key="MacHomeWatching">Surveillance active · {0} règle(s)</sys:String>
+    <sys:String x:Key="MacHomeWatchIdle">Surveillance arrêtée · {0} règle(s)</sys:String>
+    <sys:String x:Key="MacHistoryRunDefault">Traitement de fichiers</sys:String>
+    <sys:String x:Key="MacHistoryCount">{0} opération(s)</sys:String>
+    <sys:String x:Key="MacHistorySelectHint">Sélectionnez une opération pour voir ce que l’annulation rétablira.</sys:String>
+    <sys:String x:Key="MacFilesCount">{0} fichier(s)</sys:String>
+    <sys:String x:Key="MacDayToday">Aujourd’hui</sys:String>
+    <sys:String x:Key="MacDayYesterday">Hier</sys:String>
+    <sys:String x:Key="MacDayPreviousWeek">7 jours précédents</sys:String>
+    <sys:String x:Key="MacDayEarlier">Plus ancien</sys:String>
+    <sys:String x:Key="MacShelfEmptyTitle">L’étagère est vide</sys:String>
+    <sys:String x:Key="MacShelfSelectHint">Sélectionnez un élément pour voir ses détails.</sys:String>
+    <sys:String x:Key="MacShelfRemove">Retirer de l’étagère</sys:String>
+    <sys:String x:Key="MacShowInExplorer">Afficher dans l’Explorateur</sys:String>
+    <sys:String x:Key="MacSelectedCount">{0} éléments sélectionnés</sys:String>
+    <sys:String x:Key="MacDetailFolder">Dossier</sys:String>
+    <sys:String x:Key="MacDetailSize">Taille</sys:String>
+    <sys:String x:Key="MacDetailModified">Modifié</sys:String>
+    <sys:String x:Key="MacDetailState">État</sys:String>
+    <sys:String x:Key="MacPresetSelectHint">Sélectionnez un préréglage pour voir ses règles.</sys:String>
+    <!-- v3.2 P7: alerts, settings window, popover -->
+    <sys:String x:Key="MacAlertOk">OK</sys:String>
+    <sys:String x:Key="MacAlertYes">Oui</sys:String>
+    <sys:String x:Key="MacAlertNo">Non</sys:String>
+    <sys:String x:Key="MacSearchRules">Rechercher une règle</sys:String>
+    <sys:String x:Key="MacInsertToken">Insérer un jeton</sys:String>
+    <sys:String x:Key="MacSettingsGeneral">Général</sys:String>
+    <sys:String x:Key="MacSettingsAppearance">Apparence</sys:String>
+    <sys:String x:Key="MacSettingsShortcuts">Clavier et souris</sys:String>
+    <sys:String x:Key="MacSettingsRadial">Menu radial</sys:String>
+    <sys:String x:Key="MacSettingsPro">Pro</sys:String>
+    <sys:String x:Key="MacSettingsAbout">À propos</sys:String>
+    <sys:String x:Key="MacSettingsKeyCombination">Raccourci</sys:String>
+    <sys:String x:Key="MacSettingsHoldDuration">Durée d’appui</sys:String>
+    <sys:String x:Key="SettingsReduceMotion">Réduire les animations</sys:String>
+    <sys:String x:Key="SettingsReduceMotionHint">Seuls de courts fondus restent ; glissements, zooms et secousses sont désactivés. Actif aussi quand les animations Windows sont coupées.</sys:String>
+    <sys:String x:Key="MacSettingsLanguageLabel">Langue</sys:String>
+    <sys:String x:Key="MacSettingsThemeLabel">Thème</sys:String>
+    <sys:String x:Key="HandoffFailed">Impossible d’envoyer les fichiers à la fenêtre FileFlow Studio déjà ouverte. Attendez qu’elle soit prête, puis rouvrez les fichiers.</sys:String>
 </ResourceDictionary>

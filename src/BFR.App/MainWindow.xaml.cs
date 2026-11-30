@@ -1,5 +1,6 @@
 namespace BFR.App;
 
+using BFR.App.Controls.Mac;
 using BFR.Presentation.Tools;
 using BFR.Core;
 using BFR.App.Context;
@@ -60,11 +61,22 @@ public partial class MainWindow : FluentWindow
         _vm = new MainViewModel(_license, initialPayload, null, new LocStringProvider(), new WpfUiDispatcher());
         DataContext = _vm;
         _shelfModel = new ShelfModel(_license.License);
+        _shelfModel.Items.CollectionChanged += (_, _) => Sidebar.SetShelfCount(_shelfModel.Items.Count);
+
+        InitializeShell();
+        RefreshSidebarFavorites();
 
         _collectorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _collectorTimer.Tick += (_, _) => OnCollectorTimeout();
 
         KeyDown += MainWindow_KeyDown;
+        Activated += (_, _) => HideFloatingOrbForForeground();
+        Deactivated += (_, _) => RestoreFloatingOrbIfEnabled();
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == WindowState.Minimized) RestoreFloatingOrbIfEnabled();
+            else if (IsActive) HideFloatingOrbForForeground();
+        };
         Loaded += (_, _) =>
         {
             ThemeManager.RefreshBackdrop(this);
@@ -74,7 +86,10 @@ public partial class MainWindow : FluentWindow
             // Trang chủ là điểm vào mặc định; mở từ Explorer/IPC kèm tệp thì vào thẳng Đổi tên.
             bool hasStartupFiles;
             lock (_collectorBuffer) hasStartupFiles = _collectorBuffer.Count > 0;
-            if (!hasStartupFiles && _vm.Rows.Count == 0) NavigateTo("Home");
+            // Tệp đi kèm lúc khởi động được ViewModel nạp bất đồng bộ nên bảng có thể còn trống ở đây: xét thẳng payload.
+            var openedWithFiles = initialPayload is not null
+                && (initialPayload.Paths.Count > 0 || !string.IsNullOrWhiteSpace(initialPayload.FileListPath));
+            if (!hasStartupFiles && !openedWithFiles && _vm.Rows.Count == 0) NavigateTo("Home");
         };
 
         PresetCombo.ItemsSource = _vm.Presets;
@@ -92,6 +107,7 @@ public partial class MainWindow : FluentWindow
         {
             ApplyShakeSetting();
             ApplyHotkeySetting();
+            ApplyFloatingOrbSetting();
             // Dev: BFR_GALLERY=2 mở thẳng Gallery khi khởi động (dùng cho chụp ảnh tự động).
             if (Environment.GetEnvironmentVariable("BFR_GALLERY") == "2")
             {
@@ -102,22 +118,24 @@ public partial class MainWindow : FluentWindow
         Closed += (_, _) =>
         {
             Loc.LanguageChanged -= OnLanguageChanged;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
             _collectorTimer.Stop();
             _shakeHook?.Dispose();
             _hotkey?.Dispose();
             _radialHotkey?.Dispose();
             _radial?.Close();
+            _floatingOrb?.Close();
             foreach (var page in _pages.Values) page.Shutdown();
             _shakeHook = null;
             _hotkey = null;
             _radialHotkey = null;
             _radial = null;
+            _floatingOrb = null;
             _shelf?.Close();
         };
-        ShelfButtonText.Text = Loc.T("ShelfButton");
-        ShelfButton.ToolTip = Loc.T("ShelfTooltip");
 
         Loc.LanguageChanged += OnLanguageChanged;
+        ThemeManager.ThemeChanged += OnThemeChanged;
         _vm.ProLimitReached += (_, feature) => ShowUpgradeDialog(feature);
         _vm.PropertyChanged += OnViewModelPropertyChanged;
         Loaded += (_, _) => (Application.Current as App)?.ApplyBackgroundSetting();
@@ -127,8 +145,8 @@ public partial class MainWindow : FluentWindow
 
     private void OnLanguageChanged(string _)
     {
-        ShelfButtonText.Text = Loc.T("ShelfButton");
-        ShelfButton.ToolTip = Loc.T("ShelfTooltip");
+        LocalizeShell();
+        RefreshSidebarFavorites();
         UpdateLicenseState();
         NameTitleBarButtons();
 
@@ -146,6 +164,40 @@ public partial class MainWindow : FluentWindow
             rebuilt.Visibility = Visibility.Visible;
             rebuilt.OnShown();
         }
+
+        SyncShell();
+        RebuildSettingsWindow();
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        ApplyShellTheme();
+        _floatingOrb?.RefreshTheme();
+
+        // Dựng lại các trang tạo bằng code (trừ WatchFolderPage đang chạy nền) để áp dụng màu sáng/tối/nhấn mới ngay lập tức.
+        var toRebuild = _pages
+            .Where(kv => kv.Value is not WatchFolderPage { IsRunning: true })
+            .Select(kv => kv.Key)
+            .ToList();
+
+        foreach (var key in toRebuild)
+        {
+            if (_pages.Remove(key, out var page))
+            {
+                page.Shutdown();
+                PageHost.Children.Remove(page);
+            }
+        }
+
+        if (_currentPage != "Rename" && toRebuild.Contains(_currentPage))
+        {
+            var rebuilt = GetPage(_currentPage);
+            rebuilt.Visibility = Visibility.Visible;
+            rebuilt.OnShown();
+        }
+
+        SyncShell();
+        RebuildSettingsWindow();
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -161,6 +213,9 @@ public partial class MainWindow : FluentWindow
         {
             SyncFilterUi();
         }
+
+        if (e.PropertyName == nameof(MainViewModel.SuccessMessage)) SyncSuccessBanner();
+        else if (e.PropertyName == nameof(MainViewModel.SelectedRow)) SyncTraceEmptyText();
     }
 
     private void SyncMascotMood()
@@ -205,17 +260,9 @@ public partial class MainWindow : FluentWindow
     public void UpdateLicenseState()
     {
         var status = _license.Status;
-        TierBadgeText.Text = status.IsTrial ? Loc.T("TierTrial") : Loc.T(status.IsPro ? "TierPro" : "TierFree");
-        UpgradeButton.Visibility = status.IsPro ? Visibility.Collapsed : Visibility.Visible;
-        TierBadge.ToolTip = status.IsPro ? Loc.T("LicenseInfoTitle") : Loc.T("UpgradeHeader");
+        var badgeText = status.IsTrial ? Loc.T("TierTrial") : Loc.T(status.IsPro ? "TierPro" : "TierFree");
+        Sidebar.SetTier(badgeText);
         _vm.RefreshLicenseState();
-    }
-
-    /// <summary>Bấm badge cấp: nếu đã là Pro thì mở màn hình thông tin license.</summary>
-    private void TierBadge_Click(object sender, RoutedEventArgs e)
-    {
-        // Đã là Pro: hộp thoại hiện thông tin license; Free/dùng thử: hộp thoại nâng cấp.
-        ShowUpgradeDialog(contextFeature: null);
     }
 
     public void ActivateAndForeground()
@@ -262,13 +309,13 @@ public partial class MainWindow : FluentWindow
 
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Multiselect = true, Title = Loc.T("AddFiles") };
+        var dialog = new OpenFileDialog { Multiselect = true, Title = Loc.T("AddFilesButton") };
         if (dialog.ShowDialog() == true) _vm.AddPaths(dialog.FileNames);
     }
 
     private void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = Loc.T("AddFolder") };
+        var dialog = new OpenFolderDialog { Title = Loc.T("AddFolderButton") };
         if (dialog.ShowDialog() == true) _vm.AddPaths(new[] { dialog.FolderName });
     }
 
@@ -288,8 +335,79 @@ public partial class MainWindow : FluentWindow
 
     private GlobalHotkey? _radialHotkey;
     private RadialMenuWindow? _radial;
+    private FloatingOrbWindow? _floatingOrb;
     private ActiveFileDetector? _fileDetector;
     private QuickActionCoordinator? _quickCoordinator;
+
+    /// <summary>Bật/tắt nút tròn nổi Desktop (Floating Orb) theo cài đặt hiện tại.</summary>
+    public void ApplyFloatingOrbSetting()
+    {
+        var show = SettingsStore.Load().ShowFloatingOrb;
+        if (show)
+        {
+            if (_floatingOrb is null)
+            {
+                _floatingOrb = new FloatingOrbWindow(
+                    openRadial: (x, y, dropped) => ShowRadial(x, y, dropped),
+                    openMainWindow: ActivateAndForeground,
+                    hideOrb: () =>
+                    {
+                        var s = SettingsStore.Load();
+                        s.ShowFloatingOrb = false;
+                        SettingsStore.Save(s);
+                        ApplyFloatingOrbSetting();
+                    });
+                _floatingOrb.Closed += (_, _) => _floatingOrb = null;
+                if (!(IsActive && WindowState != WindowState.Minimized))
+                {
+                    _floatingOrb.Show();
+                }
+            }
+            else
+            {
+                _floatingOrb.RefreshTheme();
+                if (IsActive && WindowState != WindowState.Minimized)
+                {
+                    if (_floatingOrb.IsVisible) _floatingOrb.Hide();
+                }
+                else if (!_floatingOrb.IsVisible)
+                {
+                    _floatingOrb.Show();
+                }
+            }
+        }
+        else if (_floatingOrb is not null)
+        {
+            var orb = _floatingOrb;
+            _floatingOrb = null;
+            try { orb.Close(); } catch { }
+        }
+    }
+
+    private void HideFloatingOrbForForeground()
+    {
+        if (_floatingOrb is not null && _floatingOrb.IsVisible)
+        {
+            _floatingOrb.Hide();
+        }
+    }
+
+    private void RestoreFloatingOrbIfEnabled()
+    {
+        if (_floatingOrb is not null && !_floatingOrb.IsVisible && SettingsStore.Load().ShowFloatingOrb)
+        {
+            _floatingOrb.Show();
+        }
+    }
+
+    /// <summary>Bật/tắt nhanh nút tròn nổi từ khay hệ thống.</summary>
+    public void ToggleFloatingOrb()
+    {
+        var s = SettingsStore.Load();
+        s.ShowFloatingOrb = !s.ShowFloatingOrb;
+        SettingsStore.Save(s);
+        ApplyFloatingOrbSetting();
+    }
 
     private ActiveFileDetector EnsureFileDetector() =>
         _fileDetector ??= new ActiveFileDetector(
@@ -504,7 +622,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(Loc.F("HotkeyRegisterFailed", wanted.ToString()), "Batch File Renamer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(Loc.F("HotkeyRegisterFailed", wanted.ToString()), Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -518,7 +636,6 @@ public partial class MainWindow : FluentWindow
     private ShelfModel _shelfModel = null!;
     private readonly Dictionary<string, PageBase> _pages = new();
     private string _currentPage = "Rename";
-    private bool _navigating;
     private MouseHook? _shakeHook;
     private GlobalHotkey? _hotkey;
 
@@ -549,7 +666,7 @@ public partial class MainWindow : FluentWindow
         catch (System.ComponentModel.Win32Exception)
         {
             // Tổ hợp đang được ứng dụng khác dùng: báo để người dùng chọn tổ hợp khác.
-            MessageBox.Show(Loc.F("HotkeyRegisterFailed", wanted.ToString()), "Batch File Renamer",
+            MacAlert.Show(Loc.F("HotkeyRegisterFailed", wanted.ToString()), Loc.T("WindowTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -658,17 +775,6 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void KpiTile_Invoked(object? sender, EventArgs e)
-    {
-        if (sender is Controls.GlassTile { Tag: string tag }
-            && Enum.TryParse<PreviewFilter>(tag, out var filter))
-        {
-            // Bấm lại ô đang chọn sẽ quay về "Tất cả".
-            _vm.Filter = _vm.Filter == filter ? PreviewFilter.All : filter;
-            SyncFilterUi();
-        }
-    }
-
     private void SyncFilterUi()
     {
         _syncingFilter = true;
@@ -680,14 +786,6 @@ public partial class MainWindow : FluentWindow
             FilterUnchanged.IsChecked = f == PreviewFilter.Unchanged;
             FilterProblems.IsChecked = f == PreviewFilter.Problems;
 
-            var accent = TryFindResource("BfrAccFg") as Brush ?? Brushes.DeepSkyBlue;
-            var bad = TryFindResource("BfrBad") as Brush ?? accent;
-            KpiWillChange.IsActive = f == PreviewFilter.WillChange;
-            KpiUnchanged.IsActive = f == PreviewFilter.Unchanged;
-            KpiProblems.IsActive = f == PreviewFilter.Problems;
-            KpiWillChangeRing.BorderBrush = f == PreviewFilter.WillChange ? accent : Brushes.Transparent;
-            KpiUnchangedRing.BorderBrush = f == PreviewFilter.Unchanged ? accent : Brushes.Transparent;
-            KpiProblemsRing.BorderBrush = f == PreviewFilter.Problems ? bad : Brushes.Transparent;
         }
         finally
         {
@@ -703,8 +801,12 @@ public partial class MainWindow : FluentWindow
     /// <summary>Menu "⋯ Thêm": gom mọi tính năng nâng cao ra khỏi luồng chính.</summary>
     private void MoreMenu_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { Style = (Style)FindResource("AppContextMenuStyle") };
+        var menu = new ContextMenu { Style = (Style)FindResource("Mac.ContextMenu") };
 
+        var sendToTools = MenuItem(Loc.T("SendToToolsButton"), SendToTools_Click);
+        sendToTools.IsEnabled = _vm.Rows.Count > 0;
+        menu.Items.Add(sendToTools);
+        menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem(Loc.T("MenuCopyNamesClipboard"), CopyNamesClipboard_Click));
         menu.Items.Add(MenuItem(Loc.T("MenuExportNamesCsv"), ExportNamesCsv_Click));
         menu.Items.Add(MenuItem(Loc.T("MenuPasteNamesClipboard"), PasteNamesClipboard_Click));
@@ -754,7 +856,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -781,7 +883,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -802,7 +904,7 @@ public partial class MainWindow : FluentWindow
 
     private void PresetMenu_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { Style = (Style)FindResource("AppContextMenuStyle") };
+        var menu = new ContextMenu { Style = (Style)FindResource("Mac.ContextMenu") };
         menu.Items.Add(MenuItem(Loc.T("RuleMenuSave"), SavePreset_Click));
         menu.Items.Add(MenuItem(Loc.T("RuleMenuImport"), ImportPreset_Click));
         menu.Items.Add(MenuItem(Loc.T("RuleMenuExport"), ExportPreset_Click));
@@ -828,7 +930,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(ex.Message, "Batch File Renamer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -836,23 +938,15 @@ public partial class MainWindow : FluentWindow
     private async void AddRule_Click(object sender, RoutedEventArgs e)
     {
         var library = new RuleLibraryContent();
-        var dialog = new Wpf.Ui.Controls.ContentDialog(DialogHost)
-        {
-            Title = Loc.T("RuleLibraryTitle"),
-            Content = library,
-            CloseButtonText = Loc.T("CloseDialog"),
-            DialogMaxWidth = 800
-        };
-
         string? chosen = null;
         library.RuleChosen += (_, type) =>
         {
             chosen = type;
-            dialog.Hide();
+            SheetHost.Dismiss();
         };
 
         ActivateAndForeground();
-        await dialog.ShowAsync();
+        await SheetHost.ShowAsync(Loc.T("RuleLibraryTitle"), library, string.Empty, Loc.T("CloseDialog"), width: 700);
 
         if (chosen is not null) _vm.AddRule(chosen);
     }
@@ -901,12 +995,11 @@ public partial class MainWindow : FluentWindow
     {
         if (sender is not FrameworkElement { Tag: RuleCardViewModel card } btn) return;
 
-        var menu = new ContextMenu { Style = (Style)FindResource("AppContextMenuStyle") };
+        var menu = new ContextMenu { Style = (Style)FindResource("Mac.ContextMenu") };
 
         var expandItem = new MenuItem
         {
             Header = card.IsExpanded ? Loc.T("RuleCollapse") : Loc.T("RuleEditHint"),
-            Style = (Style)FindResource("AppMenuItemStyle")
         };
         System.Windows.Automation.AutomationProperties.SetName(expandItem, "Rule menu expand");
         expandItem.Click += (_, _) => card.IsExpanded = !card.IsExpanded;
@@ -915,7 +1008,6 @@ public partial class MainWindow : FluentWindow
         var cloneItem = new MenuItem
         {
             Header = Loc.T("RuleClone"),
-            Style = (Style)FindResource("AppMenuItemStyle")
         };
         cloneItem.Click += (_, _) => _vm.CloneRule(card);
         menu.Items.Add(cloneItem);
@@ -923,7 +1015,6 @@ public partial class MainWindow : FluentWindow
         var resetItem = new MenuItem
         {
             Header = Loc.T("RuleReset"),
-            Style = (Style)FindResource("AppMenuItemStyle")
         };
         resetItem.Click += (_, _) => _vm.ResetRule(card);
         menu.Items.Add(resetItem);
@@ -933,7 +1024,6 @@ public partial class MainWindow : FluentWindow
         var upItem = new MenuItem
         {
             Header = Loc.T("RuleMoveUp"),
-            Style = (Style)FindResource("AppMenuItemStyle"),
             IsEnabled = card.MoveUpCommand.CanExecute(null)
         };
         System.Windows.Automation.AutomationProperties.SetName(upItem, "Rule menu move up");
@@ -943,7 +1033,6 @@ public partial class MainWindow : FluentWindow
         var downItem = new MenuItem
         {
             Header = Loc.T("RuleMoveDown"),
-            Style = (Style)FindResource("AppMenuItemStyle"),
             IsEnabled = card.MoveDownCommand.CanExecute(null)
         };
         System.Windows.Automation.AutomationProperties.SetName(downItem, "Rule menu move down");
@@ -955,7 +1044,6 @@ public partial class MainWindow : FluentWindow
             var regexItem = new MenuItem
             {
                 Header = Loc.T("RegexTesterTitle"),
-                Style = (Style)FindResource("AppMenuItemStyle")
             };
             regexItem.Click += (_, _) => OpenRegexTesterFor(card);
             menu.Items.Add(regexItem);
@@ -966,7 +1054,6 @@ public partial class MainWindow : FluentWindow
         var deleteItem = new MenuItem
         {
             Header = Loc.T("RuleDelete"),
-            Style = (Style)FindResource("AppMenuItemStyle")
         };
         deleteItem.Click += (_, _) => _vm.RemoveRule(card);
         menu.Items.Add(deleteItem);
@@ -994,50 +1081,7 @@ public partial class MainWindow : FluentWindow
         finally
         {
             if (cardBorder is not null) cardBorder.Opacity = 1.0;
-        }
-    }
-
-    private void RuleCard_DragEnter(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetDataPresent(typeof(RuleCardViewModel)) && sender is Border border)
-        {
-            SetDropIndicator(border, Visibility.Visible);
-        }
-    }
-
-    private void RuleCard_DragLeave(object sender, DragEventArgs e)
-    {
-        if (sender is Border border)
-        {
-            SetDropIndicator(border, Visibility.Collapsed);
-        }
-    }
-
-    private void RuleCard_DragOver(object sender, DragEventArgs e)
-    {
-        var isRule = e.Data.GetDataPresent(typeof(RuleCardViewModel));
-        e.Effects = isRule ? DragDropEffects.Move : DragDropEffects.None;
-        if (isRule && sender is Border border) SetDropIndicator(border, Visibility.Visible);
-        e.Handled = true;
-    }
-
-    private void RuleCard_Drop(object sender, DragEventArgs e)
-    {
-        if (sender is Border border) SetDropIndicator(border, Visibility.Collapsed);
-        if (e.Data.GetData(typeof(RuleCardViewModel)) is not RuleCardViewModel dragged) return;
-        if (sender is not FrameworkElement { DataContext: RuleCardViewModel target }) return;
-        if (ReferenceEquals(dragged, target)) return;
-
-        _vm.MoveRuleTo(dragged, _vm.Rules.IndexOf(target));
-        e.Handled = true;
-    }
-
-    private static void SetDropIndicator(Border cardBorder, Visibility visibility)
-    {
-        if (VisualTreeHelper.GetParent(cardBorder) is StackPanel parent)
-        {
-            var indicator = FindVisualChild<Border>(parent, "DropIndicator");
-            if (indicator is not null) indicator.Visibility = visibility;
+            ResetRuleOffsets(animate: true);
         }
     }
 
@@ -1161,7 +1205,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1188,7 +1232,7 @@ public partial class MainWindow : FluentWindow
 
     private void ImportExportPreset_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { Style = (Style)FindResource("AppContextMenuStyle") };
+        var menu = new ContextMenu { Style = (Style)FindResource("Mac.ContextMenu") };
         menu.Items.Add(MenuItem(Loc.T("RuleMenuImport"), ImportPreset_Click));
         menu.Items.Add(MenuItem(Loc.T("RuleMenuExport"), ExportPreset_Click));
 
@@ -1198,22 +1242,6 @@ public partial class MainWindow : FluentWindow
     }
 
     // ----------------------------------------------------------------- Áp dụng / hoàn tác
-
-    private async void Apply_Click(object sender, RoutedEventArgs e)
-    {
-        var summary = _vm.BuildApplySummary();
-        if (summary.FileCount == 0) return;
-
-        var confirmed = await ShowDialogAsync(
-            ApplyConfirmContent.Title(summary),
-            ApplyConfirmContent.Build(summary),
-            primaryText: Loc.T("ConfirmApplyButton"),
-            closeText: Loc.T("ConfirmCancel"));
-        if (!confirmed) return;
-
-        await _vm.ApplyAsync();
-        CheckAndPromptStoreRating();
-    }
 
     private async void Undo_Click(object sender, RoutedEventArgs e)
     {
@@ -1363,7 +1391,7 @@ public partial class MainWindow : FluentWindow
         var card = _vm.Rules.FirstOrDefault(r => r.CanOpenRegexTester);
         if (card is null)
         {
-            MessageBox.Show(Loc.T("RegexTesterNeedFindReplace"), Loc.T("RegexTesterTitle"),
+            MacAlert.Show(Loc.T("RegexTesterNeedFindReplace"), Loc.T("RegexTesterTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -1371,122 +1399,38 @@ public partial class MainWindow : FluentWindow
         OpenRegexTesterFor(card);
     }
 
-    // ----------------------------------------------------------------- Hộp thoại nổi (ContentDialog)
+    // ----------------------------------------------------------------- Điều hướng (macOS Split-View Shell)
 
-    /// <summary>
-    /// Hiện hộp thoại nổi ngay trong cửa sổ (không mở cửa sổ mới). Trả về true nếu người dùng chọn nút chính.
-    /// Cửa sổ chính được đưa lên trước nếu đang ẩn trong khay.
-    /// </summary>
-    private async System.Threading.Tasks.Task<bool> ShowDialogAsync(
-        string title, object content, string primaryText, string closeText, bool showFooter = true)
+    private void OpenFavoriteTool(string key)
     {
-        ActivateAndForeground();
-
-        var dialog = new Wpf.Ui.Controls.ContentDialog(DialogHost)
+        if (key.StartsWith("page:", StringComparison.Ordinal))
         {
-            Title = title,
-            Content = content,
-            PrimaryButtonText = primaryText,
-            CloseButtonText = closeText,
-            DefaultButton = Wpf.Ui.Controls.ContentDialogButton.Primary,
-            IsFooterVisible = showFooter
-        };
-
-        var result = await dialog.ShowAsync();
-        return result == Wpf.Ui.Controls.ContentDialogResult.Primary;
-    }
-
-    // ----------------------------------------------------------------- Điều hướng (v1.4)
-
-    /// <summary>Thu gọn / mở rộng thanh bên: 220 px có nhãn ↔ 72 px chỉ icon (hoạt ảnh 200ms CubicEase).</summary>
-    private void NavCollapse_Click(object sender, RoutedEventArgs e)
-    {
-        var collapse = NavRail.Tag as string != "Collapsed";
-        NavRail.Tag = collapse ? "Collapsed" : "Expanded";
-        var targetWidth = collapse ? 72.0 : 220.0;
-
-        NavRail.BeginAnimation(WidthProperty, null);
-        if (BfrTheme.ReduceMotion)
-        {
-            NavRail.Width = targetWidth;
+            NavigateTo(key["page:".Length..]);
             return;
         }
-
-        var fromWidth = NavRail.ActualWidth > 0 ? NavRail.ActualWidth : NavRail.Width;
-        var anim = new System.Windows.Media.Animation.DoubleAnimation(fromWidth, targetWidth, TimeSpan.FromMilliseconds(200))
-        {
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
-        };
-        anim.Completed += (_, _) =>
-        {
-            NavRail.BeginAnimation(WidthProperty, null);
-            NavRail.Width = targetWidth;
-        };
-        NavRail.BeginAnimation(WidthProperty, anim);
+        NavigateTo("Tools");
+        if (_pages.TryGetValue("Tools", out var p) && p is ToolsPage tp)
+            tp.OpenTool(key, Array.Empty<string>());
     }
 
-    private void Nav_Checked(object sender, RoutedEventArgs e)
+    public void RefreshSidebarFavorites()
     {
-        if (sender is RadioButton { Tag: string key }) ShowPage(key);
-    }
+        var saved = SettingsStore.Load().FavoriteTools ?? new List<string>();
+        var favSet = new HashSet<string>(saved, StringComparer.OrdinalIgnoreCase);
+        var catalog = ToolCatalog.Create();
+        var items = new List<(string Key, string Title, string Icon)>();
 
-    private RadioButton NavButton(string key) => key switch
-    {
-        "Home" => NavHome,
-        "PdfStudio" => NavPdfStudio,
-        "DocsOcr" => NavDocsOcr,
-        "Tools" => NavTools,
-        "Shelf" => NavShelf,
-        "History" => NavHistory,
-        "Presets" => NavPresets,
-        "Watch" => NavWatch,
-        "Settings" => NavSettings,
-        _ => NavRename
-    };
+        if (favSet.Contains("page:PdfStudio")) items.Add(("page:PdfStudio", Loc.T("NavPdfStudio"), "\uEA90"));
+        if (favSet.Contains("page:DocsOcr")) items.Add(("page:DocsOcr", Loc.T("NavDocsOcr"), "\uE8A5"));
+        if (favSet.Contains("page:Rename")) items.Add(("page:Rename", Loc.T("NavRename"), "\uE8AC"));
+        if (favSet.Contains("page:MediaClean")) items.Add(("page:MediaClean", Loc.T("NavMediaClean"), "\uEB9F"));
 
-    /// <summary>Chuyển sang một trang và đồng bộ rail điều hướng.</summary>
-    public void NavigateTo(string key)
-    {
-        var button = NavButton(key);
-        if (button.IsChecked != true) button.IsChecked = true;   // kích hoạt Nav_Checked → ShowPage
-        else ShowPage(key);
-    }
-
-    private void ShowPage(string key)
-    {
-        if (_navigating) return;
-
-        // Watch Folder là tính năng Pro: Free thấy hộp thoại nâng cấp và ở lại trang hiện tại.
-        if (key == "Watch" && !EnsurePro(ProFeature.UnlimitedRecursion))
+        foreach (var t in catalog)
         {
-            _navigating = true;
-            NavButton(_currentPage).IsChecked = true;
-            _navigating = false;
-            return;
+            if (favSet.Contains(t.Key))
+                items.Add((t.Key, Loc.T(t.TitleKey), t.Icon));
         }
-
-        if (key == _currentPage) return;
-
-        var leaving = _currentPage;
-        _currentPage = key;
-
-        if (leaving != "Rename" && _pages.TryGetValue(leaving, out var old))
-        {
-            old.Visibility = Visibility.Collapsed;
-            old.OnHidden();
-        }
-
-        RenamePage.Visibility = key == "Rename" ? Visibility.Visible : Visibility.Collapsed;
-        if (key == "Rename")
-        {
-            FadeIn(RenamePage);
-            return;
-        }
-
-        var page = GetPage(key);
-        page.Visibility = Visibility.Visible;
-        FadeIn(page);
-        page.OnShown();
+        Sidebar.SetFavorites(items.Select(i => (i.Key, i.Title)).ToList());
     }
 
     /// <summary>Nút thu nhỏ/phóng to/đóng của WPF-UI TitleBar không có tên: đặt tên để trình đọc màn hình đọc được.</summary>
@@ -1514,40 +1458,8 @@ public partial class MainWindow : FluentWindow
         Walk(this);
     }
 
-    /// <summary>Chuyển trang: trượt dọc nhẹ + hiện dần trong 200 ms; tắt khi giảm chuyển động.</summary>
-    private static void FadeIn(UIElement element)
-    {
-        element.BeginAnimation(OpacityProperty, null);
-        if (BfrTheme.ReduceMotion)
-        {
-            element.Opacity = 1;
-            if (element.RenderTransform is TranslateTransform existing) existing.Y = 0;
-            return;
-        }
-
-        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(200);
-        element.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, duration)
-        {
-            EasingFunction = ease
-        });
-
-        var translate = element.RenderTransform as TranslateTransform;
-        if (translate is null || translate.IsFrozen)
-        {
-            translate = new TranslateTransform();
-            element.RenderTransform = translate;
-        }
-        translate.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(10, 0, duration)
-        {
-            EasingFunction = ease
-        });
-    }
-
     private PageBase GetPage(string key)
     {
-        // Trang Cài đặt dựng từ cài đặt hiện tại nên tạo mới mỗi lần mở.
-        if (key == "Settings" && _pages.Remove(key, out var stale)) PageHost.Children.Remove(stale);
         if (_pages.TryGetValue(key, out var existing)) return existing;
 
         string AppData(string name) => Path.Combine(
@@ -1564,14 +1476,30 @@ public partial class MainWindow : FluentWindow
                     ShowRadialAtCursor,
                     (target, mode, batch) => DispatchTargetAction(target, mode, batch));
                 home.SetWatchStateProvider(
-                    () => _pages.TryGetValue("Watch", out var wp) && wp is WatchFolderPage watchPage
-                        ? (watchPage.EnabledRuleCount, watchPage.IsRunning)
-                        : (0, false),
+                    () =>
+                    {
+                        if (_pages.TryGetValue("Watch", out var wp) && wp is WatchFolderPage watchPage)
+                            return (watchPage.EnabledRuleCount, watchPage.IsRunning);
+                        try
+                        {
+                            var rules = new BFR.Core.WatchFolder.WatchRuleStore(_fs, Path.Combine(AppData("watch"), "rules.json")).Load();
+                            return (rules.Count(r => r.Enabled), false);
+                        }
+                        catch
+                        {
+                            return (0, false);
+                        }
+                    },
                     () =>
                     {
                         if (!EnsurePro(ProFeature.UnlimitedRecursion)) return;
                         if (GetPage("Watch") is WatchFolderPage watchPage) watchPage.ToggleRunning();
                     });
+                home.OpenHistoryEntry = id =>
+                {
+                    NavigateTo("History");
+                    if (_currentPage == "History" && GetPage("History") is HistoryPage opened) opened.SelectRun(id);
+                };
                 page = home;
                 break;
             case "PdfStudio":
@@ -1588,6 +1516,14 @@ public partial class MainWindow : FluentWindow
                     AppData("journal"),
                     feature => ShowUpgradeDialog(feature),
                     OnContinueWithAction);
+                break;
+            case "MediaClean":
+                page = new MediaCleanPage(
+                    _fs,
+                    _license.License,
+                    new BFR.Media.WicImageProcessor(),
+                    feature => ShowUpgradeDialog(feature),
+                    batch => { NavigateTo("Rename"); EnqueuePaths(batch); });
                 break;
             case "Shelf":
                 page = new ShelfPage(_shelfModel, batch => { NavigateTo("Rename"); EnqueuePaths(batch); }, feature => ShowUpgradeDialog(feature));
@@ -1612,42 +1548,40 @@ public partial class MainWindow : FluentWindow
                 break;
             case "Tools":
                 page = new ToolsPage(_fs, _license.License, new HistoryStore(_fs, AppData("history.json")), AppData("journal"), AppVersion.Current,
-                    new CompositeMetadataProvider(new ExifMetadataReader(), new MediaMetadataReader(), new AudioTagReader()),
-                    new BFR.Media.WicImageProcessor(), feature => ShowUpgradeDialog(feature));
+                    new CompositeMetadataProvider(new ExifMetadataReader(), new MediaMetadataReader(), new AudioTagReader(), new BFR.Documents.Pdf.PdfMetadataProvider()),
+                    new BFR.Media.WicImageProcessor(), feature => ShowUpgradeDialog(feature), NavigateTo);
                 break;
             case "Watch":
                 page = new WatchFolderPage(new PresetStore(_fs, AppData("presets")), _license.License);
                 break;
             default:
-                var settings = new SettingsPage(_license);
-                settings.UpgradeRequested += (_, _) => ShowUpgradeDialog(contextFeature: null);
-                settings.SettingsLeft += (_, _) => ApplySettingsChanges();
-                settings.SettingsChanged += (_, _) => ApplyLiveSettings();
-                page = settings;
-                break;
+                throw new ArgumentOutOfRangeException(nameof(key), key, "Trang không tồn tại");
         }
 
         page.CloseRequested += (_, _) => NavigateTo("Rename");
+        TrackPage(page);
         page.Visibility = Visibility.Collapsed;
         PageHost.Children.Add(page);
         _pages[key] = page;
         return page;
     }
 
-    /// <summary>Áp dụng ngay khi bật/tắt một cài đặt: chạy nền, lắc chuột, phím tắt toàn cục. Không dựng lại danh sách xem trước.</summary>
+    /// <summary>Áp dụng ngay khi bật/tắt một cài đặt: chạy nền, lắc chuột, phím tắt toàn cục, nút tròn nổi. Không dựng lại danh sách xem trước.</summary>
     private void ApplyLiveSettings()
     {
         (Application.Current as App)?.ApplyBackgroundSetting();
         ApplyShakeSetting();
         ApplyHotkeySetting();
+        ApplyFloatingOrbSetting();
     }
 
-    /// <summary>Áp dụng ngay các thay đổi trong Cài đặt khi người dùng rời trang (khay, hook, phím tắt, giấy phép).</summary>
+    /// <summary>Áp dụng ngay các thay đổi trong Cài đặt khi người dùng rời trang (khay, hook, phím tắt, nút tròn nổi, giấy phép).</summary>
     private void ApplySettingsChanges()
     {
         (Application.Current as App)?.ApplyBackgroundSetting();
         ApplyShakeSetting();
         ApplyHotkeySetting();
+        ApplyFloatingOrbSetting();
         UpdateLicenseState();
         _ = _vm.RebuildAsync();
     }
@@ -1676,7 +1610,7 @@ public partial class MainWindow : FluentWindow
         var report = _vm.LastReport;
         if (report.Count == 0)
         {
-            MessageBox.Show(Loc.T("ReportNoData"), Loc.T("WindowTitle"),
+            MacAlert.Show(Loc.T("ReportNoData"), Loc.T("WindowTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -1702,14 +1636,14 @@ public partial class MainWindow : FluentWindow
 
         if (ShellIntegration.IsPackaged)
         {
-            MessageBox.Show(Loc.T("ContextMenuPackaged"), Loc.T("WindowTitle"),
+            MacAlert.Show(Loc.T("ContextMenuPackaged"), Loc.T("WindowTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var registered = ShellIntegration.IsRegistered();
         var prompt = registered ? Loc.T("ContextMenuToggleDisable") : Loc.T("ContextMenuToggleEnable");
-        if (MessageBox.Show(prompt, Loc.T("WindowTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (MacAlert.Show(prompt, Loc.T("WindowTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
         }
@@ -1717,7 +1651,7 @@ public partial class MainWindow : FluentWindow
         if (registered)
         {
             ShellIntegration.Unregister();
-            MessageBox.Show(Loc.T("ContextMenuDisabled"), Loc.T("WindowTitle"),
+            MacAlert.Show(Loc.T("ContextMenuDisabled"), Loc.T("WindowTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
@@ -1725,7 +1659,7 @@ public partial class MainWindow : FluentWindow
             var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "BatchFileRenamer.exe");
             ShellIntegration.Register(exePath, comServerPath: ShellIntegration.ResolveComServerPath(exePath));
 
-            MessageBox.Show(
+            MacAlert.Show(
                 ShellIntegration.IsComRegistered() ? Loc.T("ContextMenuEnabled") : Loc.T("ContextMenuFallback"),
                 Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -1752,15 +1686,16 @@ public partial class MainWindow : FluentWindow
     }
 
     /// <summary>
-    /// Hộp thoại nâng cấp Pro hiện ngay trong cửa sổ (ContentDialog). Nếu đã là Pro (không phải dùng thử)
+    /// Sheet nâng cấp Pro hiện ngay trong cửa sổ. Nếu đã là Pro (không phải dùng thử)
     /// thì hiện thông tin license thay vì hộp nâng cấp.
     /// </summary>
     private async System.Threading.Tasks.Task ShowUpgradeDialogAsync(ProFeature? contextFeature)
     {
         if (_license.Status.IsPro && !_license.Status.IsTrial)
         {
-            await ShowDialogAsync(Loc.T("LicenseInfoTitle"), LicenseInfoContent.Build(_license.License, _license.Status),
-                primaryText: string.Empty, closeText: Loc.T("SettingsClose"));
+            ActivateAndForeground();
+            await SheetHost.ShowAsync(Loc.T("LicenseInfoTitle"), LicenseInfoContent.Build(_license.License, _license.Status),
+                string.Empty, Loc.T("SettingsClose"), width: 480);
             return;
         }
 
@@ -1774,14 +1709,12 @@ public partial class MainWindow : FluentWindow
 
         var view = new UpgradeView(vm);
         ActivateAndForeground();
-        var dialog = new Wpf.Ui.Controls.ContentDialog(DialogHost)
-        {
-            Content = view,
-            IsFooterVisible = false
-        };
-        view.CloseRequested += (_, _) => dialog.Hide();
+        // Đang có sheet khác thì không chồng thêm.
+        if (SheetHost.IsOpen) return;
+        view.CloseRequested += (_, _) => SheetHost.Dismiss();
 
-        await dialog.ShowAsync();
+        // Khung nâng cấp có tiêu đề và nút riêng nên sheet không thêm gì.
+        await SheetHost.ShowAsync(string.Empty, view, string.Empty, string.Empty, width: 680, automationName: Loc.T("CommandUpgrade"));
 
         UpdateLicenseState();
         _ = _vm.RebuildAsync();
@@ -1795,12 +1728,12 @@ public partial class MainWindow : FluentWindow
 
         if (result.Status != UpdateCheckStatus.UpdateAvailable)
         {
-            MessageBox.Show(result.Message, Loc.T("UpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            MacAlert.Show(result.Message, Loc.T("UpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             StatusText.Text = result.Message;
             return;
         }
 
-        if (MessageBox.Show(result.Message, Loc.T("UpdateTitle"),
+        if (MacAlert.Show(result.Message, Loc.T("UpdateTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes
             && !string.IsNullOrWhiteSpace(result.ReleaseUrl))
         {
@@ -1853,7 +1786,14 @@ public partial class MainWindow : FluentWindow
 
     private void Window_DragEnter(object sender, DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        if (SheetHost.IsOpen)
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
+        if (_currentPage == "Rename" && e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             DropOverlay.Visibility = Visibility.Visible;
         }
@@ -1861,6 +1801,18 @@ public partial class MainWindow : FluentWindow
 
     private void Window_DragOver(object sender, DragEventArgs e)
     {
+        if (SheetHost.IsOpen)
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
+        if (_currentPage != "Rename")
+        {
+            DropOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
         var hasFiles = e.Data.GetDataPresent(DataFormats.FileDrop);
         e.Effects = hasFiles ? DragDropEffects.Copy : DragDropEffects.None;
         if (hasFiles) DropOverlay.Visibility = Visibility.Visible;
@@ -1876,9 +1828,22 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void Window_Drop(object sender, DragEventArgs e)
+    private void Window_PreviewDrop(object sender, DragEventArgs e)
     {
         DropOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (SheetHost.IsOpen)
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
+        DropOverlay.Visibility = Visibility.Collapsed;
+        if (_currentPage != "Rename") return;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
         {
             NavigateTo("Rename");
@@ -1888,6 +1853,8 @@ public partial class MainWindow : FluentWindow
 
     private void MainWindow_KeyDown(object sender, KeyEventArgs e)
     {
+        if (SheetHost.IsOpen) return;
+
         if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
         {
             if (e.Key == Key.S)
@@ -1896,7 +1863,7 @@ public partial class MainWindow : FluentWindow
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.O)
+            if (e.Key == Key.O && _currentPage == "Rename")
             {
                 AddFolder_Click(this, new RoutedEventArgs());
                 e.Handled = true;
@@ -1906,6 +1873,15 @@ public partial class MainWindow : FluentWindow
 
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
+            if (e.Key == Key.K)
+            {
+                ShowCommandPalette();
+                e.Handled = true;
+                return;
+            }
+
+            if (_currentPage != "Rename") return;
+
             switch (e.Key)
             {
                 case Key.O:
@@ -1932,8 +1908,11 @@ public partial class MainWindow : FluentWindow
                     }
                     break;
                 case Key.Z:
-                    Undo_Click(this, new RoutedEventArgs());
-                    e.Handled = true;
+                    if (Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase)
+                    {
+                        Undo_Click(this, new RoutedEventArgs());
+                        e.Handled = true;
+                    }
                     break;
                 case Key.S:
                     SavePreset_Click(this, new RoutedEventArgs());
@@ -1943,17 +1922,13 @@ public partial class MainWindow : FluentWindow
                     FocusSearch();
                     e.Handled = true;
                     break;
-                case Key.K:
-                    ShowCommandPalette();
-                    e.Handled = true;
-                    break;
                 case Key.Enter:
                     if (_vm.CanApply) Apply_Click(this, new RoutedEventArgs());
                     e.Handled = true;
                     break;
             }
         }
-        else if (e.Key == Key.F5)
+        else if (e.Key == Key.F5 && _currentPage == "Rename")
         {
             _ = _vm.RebuildAsync();
             e.Handled = true;
@@ -1984,7 +1959,7 @@ public partial class MainWindow : FluentWindow
             settings.HasPromptedRating = true;
             SettingsStore.Save(settings);
 
-            var answer = MessageBox.Show(
+            var answer = MacAlert.Show(
                 this,
                 Loc.T("RateAppPrompt"),
                 Loc.T("RateAppTitle"),
@@ -2026,7 +2001,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -2045,7 +2020,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(this, ex.Message, Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -2195,9 +2170,11 @@ public partial class MainWindow : FluentWindow
         if (Application.Current is App { BackgroundEnabled: true, IsExiting: false })
         {
             e.Cancel = true;
+            CloseSettings();
             Hide();
             return;
         }
         base.OnClosing(e);
+        if (!e.Cancel) _closingForReal = true;
     }
 }

@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <!-- Cần WinRT cho Microsoft Store IAP (Windows.Services.Store). -->
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RollForward>Major</RollForward>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -38,6 +39,7 @@
   <!-- Phông nhúng (giấy phép OFL, xem Resources/Fonts/OFL-*.txt): Inter cho thân chữ, Plus Jakarta Sans cho tiêu đề. -->
   <ItemGroup>
     <Resource Include="Resources\Fonts\*.ttf" />
+    <Resource Include="Resources\app.ico" />
     <None Include="Resources\Fonts\OFL-*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

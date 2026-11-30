@@ -3,6 +3,7 @@ namespace BFR.App;
 using BFR.Core;
 using BFR.Core.Licensing;
 using BFR.Store;
+using BFR.App.Controls.Mac;
 using BFR.App.Infrastructure;
 using System;
 using System.Collections.Generic;
@@ -41,13 +42,15 @@ public partial class App : Application
             try
             {
                 _tray = new TrayIcon(
-                    "Batch File Renamer",
+                    "FileFlow Studio",
                     Loc.T("TrayOpen"),
                     Loc.T("TrayShelf"),
                     Loc.T("TrayExit"),
                     open: () => _mainWindow?.ActivateAndForeground(),
                     shelf: () => _mainWindow?.OpenShelf(),
-                    exit: ExitApplication);
+                    exit: ExitApplication,
+                    orbText: Application.Current?.TryFindResource("TrayToggleOrb") as string ?? "Hiện / Ẩn nút tròn nổi",
+                    toggleOrb: () => _mainWindow?.ToggleFloatingOrb());
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
             }
             catch
@@ -86,6 +89,29 @@ public partial class App : Application
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         _watchdog = UiWatchdog.StartIfEnabled(Dispatcher);
         FaultInjection.StartIfRequested(Dispatcher);
+
+        // Prototype giao diện v3.2 (dev): mở riêng trước mọi bước đọc/ghi dữ liệu người dùng, không cần phiên chính.
+        if (e.Args.Contains("--mac-gallery", StringComparer.OrdinalIgnoreCase))
+        {
+            var gallery = new MacGalleryWindow();
+            MainWindow = gallery;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+            // --motion-perf <tệp.json>: chạy các kịch bản đo khung hình rồi thoát (bfr-perf --motion).
+            var perfIndex = Array.FindIndex(e.Args, a => a.Equals("--motion-perf", StringComparison.OrdinalIgnoreCase));
+            if (perfIndex >= 0 && perfIndex + 1 < e.Args.Length)
+            {
+                var output = e.Args[perfIndex + 1];
+                gallery.ContentRendered += async (_, _) =>
+                {
+                    await gallery.RunMotionPerfAsync(output);
+                    Shutdown(0);
+                };
+            }
+
+            gallery.Show();
+            return;
+        }
 
         SessionEnding += (_, _) => IsExiting = true;   // không chặn đăng xuất/tắt máy khi đang ẩn trong khay
         var parsed = StartupArgs.Parse(e.Args);
@@ -139,8 +165,14 @@ public partial class App : Application
         if (!_lock.IsPrimary)
         {
             // Đã có phiên ứng dụng chạy trước đó. Gửi danh sách tệp qua Named Pipe rồi thoát.
-            await SingleInstanceClient.TrySendAsync(payload, timeoutMs: 3000).ConfigureAwait(false);
-            _ = Dispatcher.BeginInvoke(() => Shutdown(0));
+            var delivered = await SingleInstanceClient.TrySendAsync(payload, timeoutMs: SingleInstanceClient.HandoffTimeoutMs).ConfigureAwait(false);
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                // Không gửi được mà đang cầm tệp của người dùng thì phải nói ra, đừng lặng lẽ thoát.
+                if (!delivered && (payload.Paths.Count > 0 || payload.FileListPath is not null))
+                    MacAlert.Show(Loc.T("HandoffFailed"), Loc.T("WindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(delivered ? 0 : 1);
+            });
             return;
         }
 

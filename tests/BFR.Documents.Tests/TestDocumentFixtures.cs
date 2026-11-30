@@ -10,8 +10,8 @@ using ClosedXML.Excel;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
 
@@ -27,7 +27,7 @@ internal static class TestDocumentFixtures
         doc.Info.Keywords = "test,pdf";
         doc.Info.Creator = "BFR Test";
 
-        var font = new XFont("Segoe UI", 14, XFontStyle.Regular);
+        var font = new XFont("Segoe UI", 14, XFontStyleEx.Regular);
         for (var i = 1; i <= pageCount; i++)
         {
             var page = doc.AddPage();
@@ -48,12 +48,13 @@ internal static class TestDocumentFixtures
         using var doc = new PdfDocument();
         var page = doc.AddPage();
         using var gfx = XGraphics.FromPdfPage(page);
-        using var xImg = XImage.FromStream(() => new MemoryStream(imgBytes, writable: false));
+        using var imageStream = new MemoryStream(imgBytes, writable: false);
+        using var xImg = XImage.FromStream(imageStream);
         gfx.DrawImage(xImg, 40, 40, 400, 300);
 
         if (!string.IsNullOrEmpty(overlayText))
         {
-            var font = new XFont("Segoe UI", 12, XFontStyle.Regular);
+            var font = new XFont("Segoe UI", 12, XFontStyleEx.Regular);
             gfx.DrawString(overlayText, font, XBrushes.Black, new XPoint(40, 380));
         }
 

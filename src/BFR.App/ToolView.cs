@@ -1,5 +1,6 @@
 namespace BFR.App;
 
+using BFR.App.Controls.Mac;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -129,54 +130,39 @@ internal sealed class ToolView : UserControl
 
     // ----------------------------------------------------------------- Dựng giao diện
 
+    /// <summary>Bảng tuỳ chọn và nút chạy của công cụ, do khung cửa sổ đặt vào inspector.</summary>
+    public FrameworkElement? ShellInspector { get; private set; }
+
     private UIElement BuildLayout()
     {
-        var root = new DockPanel { Margin = new Thickness(24, 18, 24, 14), LastChildFill = true };
+        var workspace = new BFR.App.Controls.ToolWorkspaceLayout();
+        ShellInspector = workspace.DetachInspector();
 
-        // Tiêu đề
-        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        header.Children.Add(new TextBlock
+        // Stage Header (Left Top): Title + Stepper
+        var stageHeader = new StackPanel();
+        var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        titleRow.Children.Add(new TextBlock
         {
             Text = Loc.T(_tool.TitleKey),
-            FontSize = (double)Application.Current.FindResource("AppFontSizeTitle"),
-            FontWeight = FontWeights.SemiBold,
-            Foreground = Res("TextPrimary")
+            FontFamily = (FontFamily)Application.Current.FindResource("BfrFontHeading"),
+            FontSize = 18,
+            Foreground = Res("BfrFg")
         });
-        header.Children.Add(new TextBlock
+        stageHeader.Children.Add(titleRow);
+        stageHeader.Children.Add(new TextBlock
         {
             Text = Loc.T(_tool.DescriptionKey),
             Style = AppStyle("CaptionTextStyle"),
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 2, 0, 0)
+            Margin = new Thickness(0, 0, 0, 8)
         });
-        DockPanel.SetDock(header, Dock.Top);
-        root.Children.Add(header);
+        stageHeader.Children.Add(BuildStepper());
+        workspace.StageHeader = stageHeader;
 
-        // Thanh bước: Chọn tệp → Tuỳ chọn → Xem trước → Áp dụng (công cụ chỉ đọc không có bước cuối).
-        var stepper = BuildStepper();
-        DockPanel.SetDock(stepper, Dock.Top);
-        root.Children.Add(stepper);
+        // Stage Body (Left): Summary + Messages + Treemap + Filter Chip + Results List
+        var stageBody = new DockPanel { LastChildFill = true };
 
-        // Thanh hành động (dưới cùng)
-        var actions = BuildActions();
-        DockPanel.SetDock(actions, Dock.Bottom);
-        root.Children.Add(actions);
-
-        // Phần trên: đầu vào + tuỳ chọn (cuộn được khi nhiều)
-        var top = new StackPanel();
-        top.Children.Add(BuildInput());
-        top.Children.Add(BuildOptions());
-        var topScroll = new ScrollViewer
-        {
-            Content = top,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            MaxHeight = _tool.ReadOnly ? 300 : 360
-        };
-        DockPanel.SetDock(topScroll, Dock.Top);
-        root.Children.Add(topScroll);
-
-        // Tóm tắt + cảnh báo
-        var info = new StackPanel { Margin = new Thickness(0, 10, 0, 6) };
+        var info = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
         _summary.Foreground = Res("TextPrimary");
         info.Children.Add(_summary);
         _messages.ItemTemplate = (DataTemplate)XamlReader.Parse("""
@@ -186,14 +172,13 @@ internal sealed class ToolView : UserControl
             """);
         info.Children.Add(_messages);
         DockPanel.SetDock(info, Dock.Top);
-        root.Children.Add(info);
+        stageBody.Children.Add(info);
 
         _treemap.ItemClicked += OnTreemapItemClicked;
         _treemap.ContextMenuFactory = BuildTreemapContextMenu;
         DockPanel.SetDock(_treemap, Dock.Top);
-        root.Children.Add(_treemap);
+        stageBody.Children.Add(_treemap);
 
-        // Chip lọc đang hoạt động khi bấm vào ô Treemap
         var chipRow = new StackPanel { Orientation = Orientation.Horizontal };
         _filterChipText.Foreground = Res("BfrAccFg");
         _filterChipText.FontWeight = FontWeights.SemiBold;
@@ -219,9 +204,8 @@ internal sealed class ToolView : UserControl
         _filterChipBar.Padding = new Thickness(10, 3, 6, 3);
         _filterChipBar.Child = chipRow;
         DockPanel.SetDock(_filterChipBar, Dock.Top);
-        root.Children.Add(_filterChipBar);
+        stageBody.Children.Add(_filterChipBar);
 
-        // Danh sách kết quả
         _results.Style = AppStyle("AppListBoxStyle");
         _results.ItemTemplate = (DataTemplate)XamlReader.Parse(RowTemplateXaml);
         _results.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -242,9 +226,19 @@ internal sealed class ToolView : UserControl
         var resultGrid = new Grid();
         resultGrid.Children.Add(_results);
         resultGrid.Children.Add(_empty);
-        root.Children.Add(resultGrid);
+        stageBody.Children.Add(resultGrid);
+        workspace.StageContent = stageBody;
 
-        return root;
+        // Inspector Body (Right): Input + Options
+        var inspectorBody = new StackPanel();
+        inspectorBody.Children.Add(BuildInput());
+        inspectorBody.Children.Add(BuildOptions());
+        workspace.InspectorContent = inspectorBody;
+
+        // Inspector Sticky Footer (Right Bottom): Actions
+        workspace.InspectorFooter = BuildActions();
+
+        return workspace;
     }
 
     private static void AutomationHelper(DependencyObject element, string name) =>
@@ -327,8 +321,8 @@ internal sealed class ToolView : UserControl
 
     private FrameworkElement BuildOption(ToolOption option)
     {
-        var row = new StackPanel { Margin = new Thickness(0, 3, 0, 3) };
-        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        // Nhãn nằm trên ô nhập: bảng tuỳ chọn rộng 300 px, đặt cạnh nhau thì ô nhập bị cắt.
+        var row = new StackPanel { Margin = new Thickness(0, 4, 0, 6) };
 
         if (option.Kind == OptionKind.Toggle)
         {
@@ -340,24 +334,21 @@ internal sealed class ToolView : UserControl
             };
             check.Click += (_, _) => SetValue(option.Key, check.IsChecked == true ? "true" : "false");
             _setters[option.Key] = v => { check.IsChecked = string.Equals(v, "true", StringComparison.OrdinalIgnoreCase); SetValue(option.Key, check.IsChecked == true ? "true" : "false"); };
-            line.Children.Add(check);
+            row.Children.Add(check);
         }
         else
         {
-            line.Children.Add(new TextBlock
+            row.Children.Add(new TextBlock
             {
                 Text = Loc.T(option.LabelKey),
-                Width = 190,
-                VerticalAlignment = VerticalAlignment.Center,
                 Foreground = Res("TextSecondary"),
-                TextWrapping = TextWrapping.Wrap
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 4)
             });
             var editor = BuildEditor(option);
             NameForNarrator(editor, Loc.T(option.LabelKey));
-            line.Children.Add(editor);
+            row.Children.Add(editor);
         }
-
-        row.Children.Add(line);
 
         if (option.HintKey is not null)
         {
@@ -365,7 +356,7 @@ internal sealed class ToolView : UserControl
             {
                 Text = Loc.T(option.HintKey),
                 Style = AppStyle("CaptionTextStyle"),
-                Margin = new Thickness(option.Kind == OptionKind.Toggle ? 24 : 190, 2, 0, 2),
+                Margin = new Thickness(option.Kind == OptionKind.Toggle ? 20 : 0, 3, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             });
         }
@@ -393,7 +384,7 @@ internal sealed class ToolView : UserControl
         {
             case OptionKind.Choice:
             {
-                var combo = new ComboBox { Style = AppStyle("AppComboBoxStyle"), MinWidth = 280, DisplayMemberPath = nameof(Choice.Label) };
+                var combo = new ComboBox { Style = AppStyle("AppComboBoxStyle"), DisplayMemberPath = nameof(Choice.Label) };
                 var items = option.Choices!.Select(c => new Choice(c.Value, Loc.T(c.LabelKey))).ToList();
                 combo.ItemsSource = items;
                 combo.SelectedItem = items.FirstOrDefault(i => i.Value == option.Default) ?? items.FirstOrDefault();
@@ -414,7 +405,6 @@ internal sealed class ToolView : UserControl
                     Style = AppStyle("AppTextBoxStyle"),
                     Text = option.Default,
                     AcceptsReturn = true,
-                    Width = 320,
                     Height = 110,
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     TextWrapping = TextWrapping.NoWrap
@@ -426,7 +416,7 @@ internal sealed class ToolView : UserControl
             case OptionKind.Folder:
             case OptionKind.File:
             {
-                var box = new TextBox { Style = AppStyle("AppTextBoxStyle"), Text = option.Default, Width = 300 };
+                var box = new TextBox { Style = AppStyle("AppTextBoxStyle"), Text = option.Default };
                 box.TextChanged += (_, _) => SetValue(option.Key, box.Text);
                 _setters[option.Key] = v => box.Text = v;
                 var browse = MakeButton("…");
@@ -444,9 +434,11 @@ internal sealed class ToolView : UserControl
                         if (dialog.ShowDialog() == true) box.Text = dialog.FileName;
                     }
                 };
-                var panel = new StackPanel { Orientation = Orientation.Horizontal };
-                panel.Children.Add(box);
+                // Nút chọn ghim bên phải, ô đường dẫn lấp phần còn lại.
+                var panel = new DockPanel();
+                DockPanel.SetDock(browse, Dock.Right);
                 panel.Children.Add(browse);
+                panel.Children.Add(box);
                 return panel;
             }
             default:
@@ -455,15 +447,15 @@ internal sealed class ToolView : UserControl
                 {
                     Style = AppStyle("AppTextBoxStyle"),
                     Text = option.Default,
-                    Width = option.Kind == OptionKind.Number ? 100 : 320
+                    Width = option.Kind == OptionKind.Number ? 100 : double.NaN,
+                    HorizontalAlignment = option.Kind == OptionKind.Number ? HorizontalAlignment.Left : HorizontalAlignment.Stretch
                 };
                 box.TextChanged += (_, _) => SetValue(option.Key, box.Text);
                 _setters[option.Key] = v => box.Text = v;
 
                 if (_tool.Key == "organize" && option.Key == "customTemplate")
                 {
-                    var stack = new StackPanel { MaxWidth = 420 };
-                    box.HorizontalAlignment = HorizontalAlignment.Left;
+                    var stack = new StackPanel();
                     stack.Children.Add(box);
                     stack.Children.Add(new BFR.App.Controls.TokenPickerBar(box));
                     return stack;
@@ -822,7 +814,7 @@ internal sealed class ToolView : UserControl
 
         var (_, license, runner, _, _, _) = _services();
         var message = Loc.F("ToolConfirmApply", plan.Operations.Count);
-        if (MessageBox.Show(message, Loc.T(_tool.TitleKey), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (MacAlert.Show(message, Loc.T(_tool.TitleKey), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 
         SetBusy(true);
         _cts = new CancellationTokenSource();
@@ -877,7 +869,7 @@ internal sealed class ToolView : UserControl
         try { File.WriteAllText(dialog.FileName, export.Content); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(ex.Message, Loc.T(_tool.TitleKey), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MacAlert.Show(ex.Message, Loc.T(_tool.TitleKey), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

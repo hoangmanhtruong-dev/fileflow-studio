@@ -89,14 +89,43 @@ public class LayoutAndResourceTests
 
         StaHost.WithTheme(dark, accent, highContrast, () =>
         {
+            var mac = MacScope(dark, highContrast);
             foreach (var (file, key) in xamlRefs.Concat(codeRefs).DistinctBy(r => r.Key + "|" + r.File))
             {
-                if (Application.Current.TryFindResource(key) is null) missing.Add($"{key}   ← {file}");
+                if (Application.Current.TryFindResource(key) is not null) continue;
+                if (IsMacFile(file) && mac.Contains(key)) continue;
+                missing.Add($"{key}   ← {file}");
             }
         });
 
         Assert.True(missing.Count == 0,
             $"Thiếu {missing.Count} khoá tài nguyên ở tổ hợp dark={dark} accent={accent} highContrast={highContrast}:{Environment.NewLine}{string.Join(Environment.NewLine, missing)}");
+    }
+
+    /// <summary>
+    /// Giao diện kiểu macOS (v3.2) nạp từ điển ở phạm vi riêng, chưa gộp vào Application:
+    /// các tệp thuộc phạm vi này được kiểm theo đúng bộ từ điển đó, nên khoá thiếu vẫn bị bắt.
+    /// </summary>
+    private static bool IsMacFile(string relativePath)
+    {
+        var p = relativePath.Replace('\\', '/');
+        return p.Contains("/Themes/Mac/") || p.Contains("/Controls/Mac/") || p.Contains("/Infrastructure/Mac/")
+            || p.Contains("/MacGalleryWindow.") || p.Contains("/MainWindow.");
+    }
+
+    private static ResourceDictionary MacScope(bool dark, bool highContrast)
+    {
+        var scope = new ResourceDictionary();
+        var palette = highContrast ? "HighContrast" : dark ? "Dark" : "Light";
+        foreach (var file in new[] { $"Palette.{palette}", "Tokens", "Icons", "Controls" })
+        {
+            scope.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"/BatchFileRenamer;component/Themes/Mac/{file}.xaml", UriKind.Relative)
+            });
+        }
+
+        return scope;
     }
 
     // ======================= A3: bố cục =======================
@@ -267,6 +296,47 @@ public class LayoutAndResourceTests
             content.Arrange(new Rect(0, 0, 1100, 860));
             content.UpdateLayout();
             AssertFinite(content.DesiredSize, "Gallery");
+        });
+    }
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void SettingsTabs_Palette_And_RegexTester_RenderInEveryTheme(bool dark, BfrTheme.Accent accent, bool highContrast)
+    {
+        StaHost.WithTheme(dark, accent, highContrast, () =>
+        {
+            static void Layout(FrameworkElement element, Size size, string what)
+            {
+                element.Measure(size);
+                element.Arrange(new Rect(size));
+                element.UpdateLayout();
+                AssertFinite(element.DesiredSize, what);
+            }
+
+            var fs = new BFR.Core.FakeFileSystem();
+            var license = new BFR.Core.Licensing.LicenseCoordinator(
+                new BFR.Core.Licensing.LicenseService(new BFR.Core.Licensing.LicenseStore(fs, "/license.json"), trialEnabled: false));
+            var settings = new SettingsPage(license);
+            foreach (var (id, _, _) in SettingsPage.Tabs)
+            {
+                settings.Show(id);
+                Assert.Equal(id, settings.CurrentSection);
+                Layout(settings, new Size(660, 520), "Settings " + id);
+            }
+            settings.Show("general");
+
+            var registry = new BFR.Presentation.CommandRegistry()
+                .Register("Open history", "Pages", () => { }, "Ctrl+H", "\uE81C")
+                .Register("Add files", "Actions", () => { });
+            var palette = new CommandPaletteWindow(new BFR.Presentation.CommandPaletteViewModel(
+                registry, new LocStringProvider(), new WpfUiDispatcher()));
+            Layout((FrameworkElement)palette.Content, new Size(672, 472), "Command palette");
+            palette.Close();
+
+            var regex = new RegexTesterWindow(
+                new BFR.Presentation.RegexTesterViewModel(new LocStringProvider(), new WpfUiDispatcher()), () => null);
+            Layout((FrameworkElement)regex.Content, new Size(780, 640), "Regex tester");
+            regex.Close();
         });
     }
 

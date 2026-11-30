@@ -1,0 +1,12 @@
+FileFlow Studio (formerly BFR - Batch File Renamer)
+Copyright 2026 MTD Studio and FileFlow Studio contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles third-party components (fonts, icons and .NET libraries)
+that are distributed under their own licenses. See docs/THIRD_PARTY_NOTICES.md
+for the full list, versions and license texts.
+
+The names "FileFlow Studio" and "MTD Studio" and the FileFlow Studio logo are
+not licensed under the Apache License (see section 6 of the License). Forks
+that are redistributed should use a different name and icon.

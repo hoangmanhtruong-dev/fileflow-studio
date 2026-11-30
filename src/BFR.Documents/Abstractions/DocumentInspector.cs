@@ -199,11 +199,11 @@ public sealed class DocumentInspector : IDocumentInspector
             var requiresOwner = false;
             try
             {
-                // Check PdfSharpCore permissions when possible
-                using var sharp = PdfSharpCore.Pdf.IO.PdfReader.Open(
+                // Check PdfSharp permissions when possible
+                using var sharp = PdfSharp.Pdf.IO.PdfReader.Open(
                     readablePath,
                     password ?? string.Empty,
-                    PdfSharpCore.Pdf.IO.PdfDocumentOpenMode.InformationOnly);
+                    PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
                 if (sharp.SecuritySettings is not null)
                 {
                     requiresOwner = !sharp.SecuritySettings.PermitModifyDocument;

@@ -83,7 +83,7 @@ try {
             Select-Nav $win 'Nav history'
             Start-Sleep -Milliseconds 800
             $grid = Find-Visible $win 'Rename Runs History Table'
-            $items = if ($grid) { @($grid.FindAll($script:TS::Descendants, (Prop-Cond $script:AE::ControlTypeProperty $script:CT::DataItem))) } else { @() }
+            $items = if ($grid) { @($grid.FindAll($script:TS::Descendants, (Prop-Cond $script:AE::ControlTypeProperty $script:CT::ListItem))) } else { @() }
             $row.HistoryRows = $items.Count
 
             if ($st.Renamed -gt 0) {

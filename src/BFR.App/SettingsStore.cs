@@ -17,7 +17,7 @@ public sealed class AppSettings
     public bool CheckForUpdates { get; set; } = false;
 
     /// <summary>Nguồn cập nhật mặc định: bản phát hành mới nhất trên GitHub của dự án.</summary>
-    public const string DefaultUpdateFeedUrl = "https://api.github.com/repos/mtruongforwork/Release-Batch-File-Renamer/releases/latest";
+    public const string DefaultUpdateFeedUrl = "https://api.github.com/repos/hoangmanhtruong-dev/fileflow-studio/releases/latest";
 
     /// <summary>URL nguồn kiểm tra phiên bản (API latest release của GitHub).</summary>
     public string UpdateFeedUrl { get; set; } = DefaultUpdateFeedUrl;
@@ -60,6 +60,15 @@ public sealed class AppSettings
     /// <summary>Thời gian giữ chuột giữa (ms) để bung Menu Tròn. Mặc định 220ms.</summary>
     public int MiddleMouseHoldMs { get; set; } = 220;
 
+    /// <summary>Hiện nút tròn nổi (Desktop Floating Orb) trên Desktop &amp; mọi ứng dụng. Mặc định BẬT.</summary>
+    public bool ShowFloatingOrb { get; set; } = true;
+
+    /// <summary>Vị trí X đã lưu của nút tròn nổi (DIP).</summary>
+    public double? FloatingOrbX { get; set; }
+
+    /// <summary>Vị trí Y đã lưu của nút tròn nổi (DIP).</summary>
+    public double? FloatingOrbY { get; set; }
+
     /// <summary>Danh sách khoá công cụ được người dùng gắn sao yêu thích (★) trong All Tools &amp; Smart Home.</summary>
     public List<string> FavoriteTools { get; set; } = new();
 
@@ -75,14 +84,20 @@ public sealed class AppSettings
     /// <summary>Giao diện: "System", "Light" hoặc "Dark".</summary>
     public string Theme { get; set; } = "System";
 
-    /// <summary>Bảng màu nhấn: "Aurora" (mặc định), "Mint" hoặc "Sunset".</summary>
-    public string AccentPalette { get; set; } = "Aurora";
+    /// <summary>Màu nhấn: tên trong <c>MacAccents</c> (mặc định "Blue"). Tên cũ Sunset/Mint/Aurora vẫn đọc được.</summary>
+    public string AccentPalette { get; set; } = "Blue";
+
+    /// <summary>Người dùng đã thu thanh bên của cửa sổ chính.</summary>
+    public bool SidebarCollapsed { get; set; }
 
     /// <summary>Hiện linh vật Tem (trang chủ, trạng thái rỗng). Mặc định bật.</summary>
     public bool ShowMascot { get; set; } = true;
 
     /// <summary>Giảm hiệu ứng: tắt nền mờ, đốm màu, bóng đổ và Mica. Tự áp dụng khi máy không có tăng tốc đồ hoạ. Mặc định tắt.</summary>
     public bool ReduceEffects { get; set; } = false;
+
+    /// <summary>Giảm chuyển động (v3.2): chỉ còn mờ dần ngắn. Cài đặt Windows tắt hiệu ứng hoặc tương phản cao cũng tự bật. Mặc định tắt.</summary>
+    public bool ReduceMotion { get; set; } = false;
 
     /// <summary>Số lần đổi tên thành công (dùng để gợi ý đánh giá Store sau 2 lần).</summary>
     public int SuccessfulRenameCount { get; set; } = 0;
@@ -101,6 +116,10 @@ public sealed class AppSettings
     /// <summary>Đưa giá trị bất kỳ (kể cả từ tệp bị sửa) về một lựa chọn hợp lệ gần nhất; mặc định 30.</summary>
     public static int NormalizeRetentionDays(int days) =>
         Array.IndexOf(RetentionChoices, days) >= 0 ? days : 30;
+
+    /// <summary>Cấu trúc thông minh khi OCR (tiêu đề, bảng, nối đoạn qua trang).</summary>
+    public bool OcrStructuredLayout { get; set; } = true;
+
 }
 
 /// <summary>

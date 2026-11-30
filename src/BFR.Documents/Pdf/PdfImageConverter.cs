@@ -4,9 +4,9 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Windows.Media.Imaging;
 using BFR.Core;
 using BFR.Documents.Abstractions;
-using PdfSharpCore;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
+using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using Windows.Data.Pdf;
 using Windows.Storage.Streams;
 
@@ -39,7 +39,7 @@ public sealed record PdfToImagesOptions(
     string? JournalDir = null);
 
 /// <summary>
-/// Converts Images (JPG/PNG/WEBP/TIFF/HEIC/BMP/GIF) → PDF via WIC + PdfSharpCore,
+/// Converts Images (JPG/PNG/WEBP/TIFF/HEIC/BMP/GIF) → PDF via WIC + PdfSharp,
 /// and PDF → Images (PNG/JPG) via WinRT <see cref="Windows.Data.Pdf.PdfDocument"/> with strict resource disposal.
 /// </summary>
 public sealed class PdfImageConverter
@@ -75,7 +75,7 @@ public sealed class PdfImageConverter
 
         try
         {
-            using var doc = new PdfSharpCore.Pdf.PdfDocument();
+            using var doc = new PdfSharp.Pdf.PdfDocument();
             var pages = 0;
 
             for (var i = 0; i < imagePaths.Count; i++)
@@ -88,7 +88,7 @@ public sealed class PdfImageConverter
                 var readable = DocumentSafety.EnsureReadablePath(imgPath, out var snap, out _);
                 if (snap is not null) tempSnapshots.Add(snap);
 
-                // Decode via WIC (handles JPG, PNG, WEBP, TIFF, HEIC, BMP, GIF) and normalize to PNG/JPEG stream for PdfSharpCore
+                // Decode via WIC (handles JPG, PNG, WEBP, TIFF, HEIC, BMP, GIF) and normalize to PNG/JPEG stream for PdfSharp
                 var encodedBytes = NormalizeImageForPdf(readable, out var pxW, out var pxH);
                 if (encodedBytes is null || pxW <= 0 || pxH <= 0)
                     return DocumentResult.Fail(DocumentErrorCode.UnsupportedFormat, $"Could not decode image: {Path.GetFileName(imgPath)}");
@@ -112,7 +112,8 @@ public sealed class PdfImageConverter
                 }
 
                 using var gfx = XGraphics.FromPdfPage(page);
-                using var xImg = XImage.FromStream(() => new MemoryStream(encodedBytes, writable: false));
+                using var imageStream = new MemoryStream(encodedBytes, writable: false);
+                using var xImg = XImage.FromStream(imageStream);
 
                 var availW = Math.Max(1, page.Width.Point - margin * 2);
                 var availH = Math.Max(1, page.Height.Point - margin * 2);

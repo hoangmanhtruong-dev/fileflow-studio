@@ -57,7 +57,7 @@ try {
     $langCodes = @('vi', 'en', 'fr', 'zh-Hans')
     $applyLabel = @{ 'vi' = 'Áp dụng'; 'en' = 'Apply'; 'fr' = 'Appliquer'; 'zh-Hans' = '应用' }
     $script:lang = 'en'
-    $pages = @('Nav home', 'Nav rename', 'Nav tools', 'Nav shelf', 'Nav history', 'Nav presets', 'Nav watch folder', 'Nav settings')
+    $pages = @('Nav home', 'Nav tools', 'Nav shelf', 'Nav history', 'Nav presets', 'Nav watch folder', 'Nav settings')
     $warmupDumped = $false
     $actionLog = New-Object System.Collections.Generic.List[string]
     $failShots = 0
@@ -82,8 +82,13 @@ try {
         Add-Content (Join-Path $OutDir 'soak-failures.log') ($detail -join [Environment]::NewLine) -Encoding UTF8
     }
 
-    function Rename-Cycle {
+    function Go-Rename {
+        if ($null -ne (Find-Visible $win 'Preview table')) { return }
         Select-Nav $win 'Nav rename'
+    }
+
+    function Rename-Cycle {
+        Go-Rename
         $apply = Find-Visible $win 'Apply renaming'
         if ($null -eq $apply -or -not $apply.Current.IsEnabled) { Capture-CycleFailure 'Áp dụng bị vô hiệu'; throw "Nút Áp dụng không dùng được. Trạng thái: $(Get-StatusTexts $win)" }
         $apply.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -114,23 +119,18 @@ try {
         $langIndex = $rng.Next(0, 4)
         [void](Select-ComboIndex $win 'Language selector' $langIndex)
         $script:lang = $langCodes[$langIndex]
-        $accent = @('Aurora', 'Mint', 'Sunset')[$rng.Next(3)]
-        Select-Item $win $accent
+        Select-Accent $win @('Blue', 'Purple', 'Green')[$rng.Next(3)]
         $stats.Appearance++
-    }
-
-    function Get-ToolTiles {
-        @(Find-ByClass $win 'GlassTile' | Where-Object { $_.Current.ControlType -eq $script:CT::Button })
     }
 
     # Vào trang Công cụ ở màn hình lưới (nếu đang kẹt trong một công cụ thì quay lại), trả về các ô.
     function Enter-ToolsHome {
         Select-Nav $win 'Nav tools'
         Start-Sleep -Milliseconds 300
-        $tiles = Get-ToolTiles
+        $tiles = @(Get-ToolTiles $win)
         if ($tiles.Count -eq 0) {
             $back = Find-Visible $win 'Back to tools home'
-            if ($back) { $back.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 400; $tiles = Get-ToolTiles }
+            if ($back) { $back.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 400; $tiles = @(Get-ToolTiles $win) }
         }
         if ($tiles.Count -eq 0) { throw "Không thấy ô công cụ. Nút đang hiện: $(Get-VisibleButtonNames $win)" }
         return $tiles

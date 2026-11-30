@@ -1,9 +1,9 @@
 namespace BFR.Documents.Pdf;
 
-using PdfSharpCore.Fonts;
+using PdfSharp.Fonts;
 
 /// <summary>
-/// Unicode/Vietnamese-capable font resolver for PdfSharpCore using Windows system fonts
+/// Unicode/Vietnamese-capable font resolver for PdfSharp using Windows system fonts
 /// (Segoe UI, Arial, Consolas, Calibri) so Vietnamese diacritics and CJK/Latin render cleanly offline.
 /// </summary>
 public sealed class PdfFontResolver : IFontResolver

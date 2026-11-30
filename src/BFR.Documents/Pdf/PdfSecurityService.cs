@@ -1,9 +1,8 @@
 namespace BFR.Documents.Pdf;
 
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
-using PdfSharpCore.Pdf.Security;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 public sealed record PdfProtectOptions(
     string? UserPassword = null,
@@ -22,7 +21,7 @@ public sealed record PdfMetadataStripResult(
     int UnsafeActionsRemoved);
 
 /// <summary>
-/// Offline PDF security service: Protect (User/Owner password + permissions), Unlock,
+/// Offline PDF security service: Protect (User/Owner password + permissions, AES-128), Unlock (RC4 / AES-128 / AES-256),
 /// StripMetadata (Author/Title/Subject/Keywords/Creator/Producer/XMP), and StripUnsafeActions (/Launch, /JavaScript, /AA).
 /// </summary>
 public sealed class PdfSecurityService
@@ -57,22 +56,7 @@ public sealed class PdfSecurityService
         {
             ct.ThrowIfCancellationRequested();
             var readable = DocumentSafety.EnsureReadablePath(inputPath, out snapshot, out var usedSnapshot);
-            using var doc = string.IsNullOrEmpty(options.ExistingPassword)
-                ? PdfReader.Open(readable, PdfDocumentOpenMode.Modify)
-                : PdfReader.Open(readable, options.ExistingPassword, PdfDocumentOpenMode.Modify);
-
-            var sec = doc.SecuritySettings;
-            if (!string.IsNullOrEmpty(options.UserPassword)) sec.UserPassword = options.UserPassword;
-            sec.OwnerPassword = string.IsNullOrEmpty(options.OwnerPassword) ? options.UserPassword! : options.OwnerPassword;
-            sec.PermitPrint = options.PermitPrint;
-            sec.PermitFullQualityPrint = options.PermitPrint;
-            sec.PermitExtractContent = options.PermitExtractContent;
-            sec.PermitModifyDocument = options.PermitModifyDocument;
-            sec.PermitAnnotations = options.PermitAnnotations;
-            sec.PermitAssembleDocument = options.PermitModifyDocument;
-            sec.PermitFormsFill = options.PermitAnnotations;
-
-            doc.Save(tempOut);
+            var pages = PdfAesEncryption.Protect(readable, tempOut, options);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, options.RecordJournal, options.JournalDir);
             tempOut = string.Empty;
 
@@ -80,7 +64,7 @@ public sealed class PdfSecurityService
                 outputPath: finalOut,
                 inputBytes: inputBytes,
                 outputBytes: DocumentSafety.SafeFileLength(finalOut),
-                pagesProcessed: doc.PageCount,
+                pagesProcessed: pages,
                 usedSnapshotCopy: usedSnapshot,
                 journalPath: journal);
         }
@@ -88,7 +72,7 @@ public sealed class PdfSecurityService
         {
             return DocumentResult.Fail(DocumentErrorCode.Cancelled, "Protect operation cancelled.");
         }
-        catch (PdfReaderException ex) when (PdfOrganizer.IsPasswordError(ex))
+        catch (Exception ex) when (ex is PdfReaderException && PdfAesEncryption.IsPasswordError(ex))
         {
             return DocumentResult.Fail(DocumentErrorCode.PasswordRequired, "Source PDF requires a password.");
         }
@@ -134,16 +118,8 @@ public sealed class PdfSecurityService
         {
             ct.ThrowIfCancellationRequested();
             var readable = DocumentSafety.EnsureReadablePath(inputPath, out snapshot, out var usedSnapshot);
-            using var src = PdfReader.Open(readable, password, PdfDocumentOpenMode.Import);
-            using var dst = new PdfDocument();
+            var pages = PdfAesEncryption.UnlockToFile(readable, password, tempOut, ct);
 
-            for (var i = 0; i < src.PageCount; i++)
-            {
-                ct.ThrowIfCancellationRequested();
-                dst.AddPage(src.Pages[i]);
-            }
-
-            dst.Save(tempOut);
             var journal = DocumentSafety.CommitTempFile(tempOut, finalOut, recordJournal, journalDir);
             tempOut = string.Empty;
 
@@ -151,7 +127,7 @@ public sealed class PdfSecurityService
                 outputPath: finalOut,
                 inputBytes: inputBytes,
                 outputBytes: DocumentSafety.SafeFileLength(finalOut),
-                pagesProcessed: dst.PageCount,
+                pagesProcessed: pages,
                 usedSnapshotCopy: usedSnapshot,
                 journalPath: journal);
         }
@@ -159,7 +135,7 @@ public sealed class PdfSecurityService
         {
             return DocumentResult.Fail(DocumentErrorCode.Cancelled, "Unlock cancelled.");
         }
-        catch (PdfReaderException ex) when (PdfOrganizer.IsPasswordError(ex))
+        catch (Exception ex) when (ex is PdfReaderException && PdfAesEncryption.IsPasswordError(ex))
         {
             return DocumentResult.Fail(DocumentErrorCode.PasswordRequired, "Incorrect password for PDF.");
         }

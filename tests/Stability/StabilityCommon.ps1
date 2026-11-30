@@ -105,9 +105,9 @@ function Invoke-WarmUp($win) {
     }
     try {
         Select-Nav $win 'Nav tools'; Start-Sleep -Milliseconds 400
-        $count = @(Find-ByClass $win 'GlassTile' | Where-Object { $_.Current.ControlType -eq $script:CT::Button }).Count
+        $count = @(Get-ToolTiles $win).Count
         for ($i = 0; $i -lt $count; $i++) {
-            $tiles = @(Find-ByClass $win 'GlassTile' | Where-Object { $_.Current.ControlType -eq $script:CT::Button })
+            $tiles = @(Get-ToolTiles $win)
             if ($tiles.Count -eq 0) { break }
             $tiles[$i % $tiles.Count].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
             Start-Sleep -Milliseconds 400
@@ -128,18 +128,85 @@ function Find-ByClass($parent, [string]$className) {
 function Get-MainWindow($proc, [int]$timeoutMs = 45000) {
     $win = $null
     $ok = Wait-For {
-        $script:__w = $script:AE::RootElement.FindFirst($script:TS::Children, (Prop-Cond $script:AE::NameProperty 'Batch File Renamer Main Window'))
+        $script:__w = $script:AE::RootElement.FindFirst($script:TS::Children, (Prop-Cond $script:AE::NameProperty 'FileFlow Studio Main Window'))
         $null -ne $script:__w -and $script:__w.Current.ProcessId -eq $proc.Id
     } $timeoutMs 300
     if (-not $ok) { throw 'Không thấy cửa sổ chính' }
     return $script:__w
 }
 
+function Find-ById($parent, [string]$id) {
+    $parent.FindFirst($script:TS::Descendants, (Prop-Cond $script:AE::AutomationIdProperty $id))
+}
+
+function Invoke-Id($win, [string]$id) {
+    $el = Find-ById $win $id
+    if ($null -eq $el) { throw "Không thấy '$id'" }
+    $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+# Cửa sổ Cài đặt chia tab: mở đúng tab trước khi tìm điều khiển.
+function Show-SettingsTab($win, [string]$tab) {
+    $el = Find-ById $win "Settings.Tab.$tab"
+    if ($null -eq $el) { throw "Không thấy tab Cài đặt '$tab' (cửa sổ Cài đặt đã mở chưa?)" }
+    $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds 350
+}
+
+# Màu nhấn (tên hiển thị đổi theo ngôn ngữ nên chọn theo AutomationId).
+function Select-Accent($win, [string]$accent) {
+    Show-SettingsTab $win 'appearance'
+    $el = Find-ById $win "Accent.$accent"
+    if ($null -eq $el) { throw "Không thấy màu nhấn '$accent'" }
+    $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+}
+
+# Ô công cụ trên lưới đang hiện (không tính bốn ô mở trang Studio/Đổi tên).
+function Get-ToolTiles($win) {
+    $out = @()
+    foreach ($e in $win.FindAll($script:TS::Descendants, (Prop-Cond $script:AE::ControlTypeProperty $script:CT::Button))) {
+        $id = $e.Current.AutomationId
+        if ($id -like 'Tile.*' -and $id -notlike 'Tile.page:*' -and -not $e.Current.IsOffscreen) { $out += $e }
+    }
+    return $out
+}
+
+# Bản Free (bản Release không ép được tier) mở Watch sẽ hiện sheet mời nâng cấp và khoá cửa sổ phía sau: bấm "Để sau".
+# Trả về $true nếu đã đóng một sheet như vậy.
+function Close-UpgradeSheet($win) {
+    $sheet = $win.FindFirst($script:TS::Descendants, (Prop-Cond $script:AE::NameProperty 'Upgrade to Pro dialog'))
+    if ($null -eq $sheet -or $sheet.Current.IsOffscreen) { return $false }
+    $later = $sheet.FindFirst($script:TS::Descendants, (Prop-Cond $script:AE::NameProperty 'Close'))
+    if ($null -eq $later) { return $false }
+    $later.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 700
+    return $true
+}
+
+# Mục thanh bên: 'Nav home', 'Nav watch folder'... đổi thành AutomationId 'Nav.home', 'Nav.watch'
+# (thanh bên kiểu macOS đặt tên hiển thị theo ngôn ngữ, chỉ AutomationId là cố định).
 function Select-Nav($win, [string]$name) {
-    $nav = Find-Visible $win $name
+    $nav = $null
+    if ($name -match '^Nav (\S+)') {
+        $id = "Nav." + $Matches[1]
+        # Ngay sau khi đổi giao diện/ngôn ngữ, app dựng lại cửa sổ Cài đặt: một lượt tìm duy nhất có thể trượt dù mục vẫn ở đó.
+        $script:__nav = $null
+        [void](Wait-For { $script:__nav = Find-ById $win $id; $null -ne $script:__nav } 3000 100)
+        $nav = $script:__nav
+    }
+    if ($null -ne $nav -and -not $nav.Current.IsEnabled) { [void](Close-UpgradeSheet $win) }
+    # Thanh bên đã thu thì bị vô hiệu hoá (không Tab hay chọn được): mở ra trước, như người dùng làm.
+    if ($null -ne $nav -and -not $nav.Current.IsEnabled) { Invoke-Id $win 'Shell.ToggleSidebar'; Start-Sleep -Milliseconds 450 }
+    if ($null -eq $nav) { $nav = Find-Visible $win $name }
     if ($null -eq $nav) { $nav = $win.FindFirst($script:TS::Descendants, (Prop-Cond $script:AE::NameProperty $name)) }
     if ($null -eq $nav) { throw "Không thấy mục '$name'" }
-    $nav.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $sel = $null
+    if ($nav.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$sel)) {
+        $sel.Select()
+    } else {
+        $nav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+    if ($name -eq 'Nav watch folder') { Start-Sleep -Milliseconds 600; [void](Close-UpgradeSheet $win) }
 }
 
 function Invoke-Named($win, [string]$name) {
@@ -150,6 +217,8 @@ function Invoke-Named($win, [string]$name) {
 
 # Chọn một mục (theo chỉ số) trong ComboBox có Name cho trước. Trả về số mục.
 function Select-ComboIndex($win, [string]$comboName, [int]$index) {
+    if ($comboName -eq 'Language selector') { Show-SettingsTab $win 'general' }
+    elseif ($comboName -eq 'Theme selector') { Show-SettingsTab $win 'appearance' }
     $combo = $win.FindFirst($script:TS::Descendants, (Prop-Cond $script:AE::NameProperty $comboName))
     if ($null -eq $combo) { throw "Không thấy ComboBox '$comboName'" }
     $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)

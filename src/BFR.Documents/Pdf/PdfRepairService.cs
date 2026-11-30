@@ -1,8 +1,8 @@
 namespace BFR.Documents.Pdf;
 
 using BFR.Documents.Abstractions;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 public sealed record PdfRepairReport(
     int TotalPagesDetected,

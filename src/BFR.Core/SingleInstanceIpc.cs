@@ -29,7 +29,9 @@ public static class KnownTools
 {
     public static readonly IReadOnlyList<string> Keys = new[]
     {
-        "organize", "duplicates", "folders", "metadata", "images", "archive", "checksum", "analyze", "workflow"
+        "organize", "duplicates", "folders", "metadata", "images", "archive", "checksum", "analyze", "workflow",
+        // v3.0: lệnh PDF/Docs trong menu chuột phải Explorer (khoá phải có trong ToolCatalog; test đối chiếu hai danh sách).
+        "pdf-compress", "pdf-merge", "doc-to-pdf", "doc-clean-meta"
     };
 
     public static bool IsKnown(string? key) =>
@@ -78,6 +80,12 @@ public sealed class SingleInstanceLock : IDisposable
 public static class SingleInstanceClient
 {
     public const string DefaultPipeName = "BatchFileRenamer_IPC_Pipe";
+
+    /// <summary>
+    /// Thời gian phiên phụ chờ chuyển tệp. Phiên chính chỉ lắng nghe sau khi dựng xong cửa sổ, lúc khởi động nguội
+    /// trên máy chậm có thể mất hàng chục giây; bỏ sớm là mất tệp người dùng vừa mở.
+    /// </summary>
+    public const int HandoffTimeoutMs = 60_000;
 
     public static async Task<bool> TrySendAsync(
         IpcPayload payload,

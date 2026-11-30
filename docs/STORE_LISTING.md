@@ -16,7 +16,7 @@ Tài liệu chuẩn bị cho Giai đoạn 2: Phát hành Free lên Microsoft Sto
 - **Hệ điều hành hỗ trợ:** Windows 10 (Build 19041+) và Windows 11 (x64)
 - **Mã thực thi dòng lệnh (AppExecutionAlias):** `bfr.exe`
 - **Kiến trúc đóng gói:** MSIX x64, self-contained .NET 8 (không cần cài .NET runtime)
-- **Privacy Policy URL:** **CHỜ CẬP NHẬT** — host `docs/privacy.html` rồi dán URL công khai vào Partner Center
+- **Privacy Policy URL:** https://mtruongforwork.github.io/fileflow-studio/privacy.html
 - **Support contact:** **CHỜ CẬP NHẬT** — email/GitHub Issues công khai
 
 ---
@@ -52,7 +52,7 @@ Các tính năng nổi bật:
 - **Chạy nền ở khay hệ thống & khởi động cùng Windows (tuỳ chọn):** Giữ BFR sẵn sàng mà không chiếm chỗ trên thanh tác vụ. Mặc định tắt.
 - **Giao diện Windows 11 Fluent:** Nền Mica, nút gạt, thẻ và hộp thoại đồng bộ, hỗ trợ giao diện sáng/tối.
 - **Bộ công cụ dòng lệnh (CLI, Pro):** Lệnh `bfr` hỗ trợ người dùng nâng cao và tự động hóa qua script.
-- **Quyền riêng tư tuyệt đối:** 100% xử lý cục bộ trên thiết bị của bạn, không gửi bất kỳ dữ liệu nào lên mạng.
+- **Quyền riêng tư tuyệt đối:** Tệp được xử lý trên thiết bị. Một số công cụ media cần tải mô hình trước khi dùng.
 
 ### English (en-US)
 **Short Description:**  
@@ -83,7 +83,7 @@ Key Features:
 - **Background mode & start with Windows (optional):** Keep BFR ready from the system tray. Off by default.
 - **Windows 11 Fluent look:** Mica backdrop, toggle switches, cards and dialogs, with light and dark themes.
 - **Command-Line Interface (Pro):** Seamless `bfr` command for automation and scripting.
-- **Accessibility & Privacy First:** Full keyboard navigation, Narrator support, High Contrast compliance, and 100% offline local processing.
+- **Accessibility & Privacy First:** Full keyboard navigation, Narrator support, High Contrast compliance, and on-device file processing.
 
 ---
 
@@ -102,7 +102,7 @@ Justification for runFullTrust:
 3. Command-Line Alias (AppExecutionAlias): The package includes a companion command-line tool bfr.exe to allow power users to perform batch renames and scripting directly from Windows Terminal / PowerShell.
 4. Security & Safety:
    - The application runs strictly with standard user privileges (requestedExecutionLevel = asInvoker) and never requires or prompts for Administrator elevation.
-   - The app does NOT transmit any user data, telemetry, file names, or contents over the network; all operations are strictly 100% local and offline.
+   - OCR and media processing run on-device. Optional media model downloads retrieve model files from GitHub or Hugging Face. Microsoft Store handles add-on licensing and purchases. BFR does not upload user files or send telemetry.
    - Temporary file-lists created by the Explorer COM server are stored under %TEMP%\BatchFileRenamer\shell and deleted by the app after it reads them.
    - A Write-Ahead Journal is maintained in LocalAppData to protect user files against data loss or corruption during power loss.
 5. Optional "Shake to open Shelf" (v1.3.0): when the user turns this on in Settings (it is OFF by default), the app installs a low-level mouse hook (WH_MOUSE_LL) on a dedicated thread. It only reads the pointer position and the left-button state in memory to recognise a shake gesture while the button is held; it does not read the keyboard, window or screen contents, and nothing is recorded, stored or transmitted. The hook is removed as soon as the option is turned off or the app exits. The privacy policy section 4 describes this.
@@ -124,8 +124,8 @@ Notes:
 - [x] **Không yêu cầu quyền Admin:** Application manifest cấu hình `asInvoker`.
 - [x] **Khởi chạy bình thường:** Nút "Open" trong Microsoft Store hiển thị cửa sổ chính ngay lập tức (không chạy ngầm/khay hệ thống).
 - [x] **Hỗ trợ đường dẫn dài (Long Path):** Khai báo `longPathAware` trong manifest.
-- [x] **Nội dung chính sách quyền riêng tư:** `PRIVACY_POLICY.md` và `docs/privacy.html` nêu rõ không thu thập dữ liệu, xử lý 100% cục bộ.
-- [ ] **URL privacy policy công khai:** Cần host `docs/privacy.html` (GitHub Pages) và dán URL thật vào Partner Center.
+- [x] **Nội dung chính sách quyền riêng tư:** `PRIVACY_POLICY.md` và `docs/privacy.html` mô tả xử lý tệp cục bộ, tải mô hình và giao dịch Microsoft Store.
+- [x] **URL privacy policy công khai:** https://mtruongforwork.github.io/fileflow-studio/privacy.html
 - [x] **Chất lượng hình ảnh/icon:** Đầy đủ các kích thước StoreLogo (50x50), Square44x44, Square150x150, Wide310x150, SplashScreen (620x300).
 - [x] **Ảnh chụp màn hình:** `docs/store-assets/screenshot-main.png` (giao diện sáng) và `screenshot-dark.png` (giao diện tối), PNG 1600×900, dùng tệp mẫu giả lập; không có dữ liệu cá nhân thật.
 - [x] **Trợ năng (Accessibility - QA-17):** Có High Contrast, phím tắt và `AutomationProperties`; **chưa kiểm thử Narrator/High Contrast thật**.
@@ -150,7 +150,7 @@ Notes:
 | Ảnh phụ | `docs/store-assets/screenshot-preset-library.png` | Sẵn sàng |
 | Ảnh phụ (Pro) | `docs/store-assets/screenshot-watch-folder.png` | Sẵn sàng |
 | Logo/icon | `packaging/msix/Assets/*.png` | Sẵn sàng |
-| Privacy policy | `docs/privacy.html` | Cần host công khai |
+| Privacy policy | https://mtruongforwork.github.io/fileflow-studio/privacy.html | GitHub Pages |
 | Gói cài đặt | `artifacts/BatchFileRenamer-1.4.0.msix` (v1.4) | Cần ký bằng chứng chỉ phát hành |
 
 ---
@@ -200,7 +200,7 @@ Notes:
 
 1. Tạo/cập nhật chứng chỉ ký và đặt `BFR_PFX_PATH`, `BFR_PFX_PASSWORD` khi chạy `build-msix.ps1`.
 2. Xác nhận `Identity Publisher` trong `AppxManifest.xml` khớp chủ thể chứng chỉ.
-3. Host privacy policy và cập nhật URL.
+3. Kiểm tra URL chính sách công khai và cập nhật trong Partner Center.
 4. Cài thử gói đã ký trên Windows 10 và Windows 11 sạch.
 5. Chạy checklist Explorer + Narrator/High Contrast trong `docs/PHASE2_QA.md`.
 6. Tạo add-on `BFR_PRO_LIFETIME` trong Partner Center, gắn với ứng dụng, rồi kiểm thử luồng mua trên tài khoản thật (`docs/PHASE3_QA.md`).

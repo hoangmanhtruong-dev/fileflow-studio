@@ -24,10 +24,10 @@ using System.Text;
 [ProgId(ShellIntegration.ExplorerCommandProgId)]
 public sealed class ExplorerCommand : IExplorerCommand
 {
-    private const string VietnameseTitle = "Đổi tên hàng loạt với BFR";
-    private const string EnglishTitle = "Batch Rename with BFR";
-    private const string VietnameseToolTip = "Mở Batch File Renamer với các tệp/thư mục đã chọn";
-    private const string EnglishToolTip = "Open Batch File Renamer with the selected files/folders";
+    private const string VietnameseTitle = "Đổi tên hàng loạt với FileFlow Studio";
+    private const string EnglishTitle = "Batch Rename with FileFlow Studio";
+    private const string VietnameseToolTip = "Mở FileFlow Studio với các tệp/thư mục đã chọn";
+    private const string EnglishToolTip = "Open FileFlow Studio with the selected files/folders";
 
     public int GetTitle(IShellItemArray? psiItemArray, out IntPtr ppszName)
     {
@@ -94,12 +94,14 @@ public sealed class ExplorerCommand : IExplorerCommand
     private static bool IsVietnamese() =>
         CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("vi", StringComparison.OrdinalIgnoreCase);
 
-    internal static List<string> CollectPaths(IShellItemArray? itemArray)
+    /// <param name="maxItems">Giới hạn số mục đọc (GetState chỉ cần xem vài trăm mục đầu, không đọc cả lựa chọn hàng chục nghìn tệp).</param>
+    internal static List<string> CollectPaths(IShellItemArray? itemArray, int maxItems = int.MaxValue)
     {
         var paths = new List<string>();
         if (itemArray is null) return paths;
 
         if (itemArray.GetCount(out var count) != HResult.S_OK) return paths;
+        if (count > (uint)maxItems) count = (uint)maxItems;
 
         for (uint i = 0; i < count; i++)
         {

@@ -4,42 +4,50 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using BFR.App.Controls;
+using BFR.App.Controls.Mac;
+using BFR.App.Infrastructure;
 using BFR.Core;
 using BFR.Core.WatchFolder;
+using BFR.Presentation.Design;
 using BFR.Presentation.Tools;
+using Microsoft.Win32;
 
 /// <summary>
-/// Trang chủ Smart Hub v3.0 kiểu Bento:
-/// - Vùng thả tệp thông minh nhận MỌI loại tệp → phân tích tức thì và hiển thị các nút hành động ngữ cảnh
-///   (Gộp PDF, Nén PDF, Chuyển sang PDF, Xóa Metadata ẩn, OCR, Đổi tên...).
-/// - Dải ★ Công cụ yêu thích (đồng bộ với SettingsStore.FavoriteTools).
-/// - 2 thẻ sống cho Watch Folder và Lịch sử gần đây (+ Hoàn tác 1 chạm).
+/// Trang Bắt đầu (v3.2): lời chào, một vùng thả lớn ở giữa (thả xong thì gợi ý thao tác theo loại tệp),
+/// năm lần xử lý gần nhất và các công cụ đã ghim. Danh sách đầy đủ công cụ nằm ở thanh bên và trang "Tất cả công cụ".
 /// </summary>
 internal sealed class HomePage : PageBase
 {
+    private const int RecentCount = 5;
+
     private readonly Action<string> _navigate;
     private readonly Action<IReadOnlyList<string>> _dropFiles;
     private readonly Action<string> _openTool;
     private readonly Action _openRadial;
     private readonly Action<string, string?, IReadOnlyList<string>>? _dispatchAction;
 
-    private ContentControl? _drop;
+    private readonly TextBlock _greeting = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Grid _dropZone = new() { MinHeight = 190, AllowDrop = true, Background = Brushes.Transparent };
+    private readonly Border _dropFill = new() { CornerRadius = new CornerRadius(12) };
+    private readonly Rectangle _dropOutline = new() { RadiusX = 12, RadiusY = 12, StrokeThickness = 1.5, IsHitTestVisible = false };
+    private readonly Border _recentGroup = new();
+    private readonly StackPanel _recentRows = new();
+    private readonly WrapPanel _favoritePanel = new();
+    private readonly TextBlock _favoriteHint = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 0, 0) };
+    private readonly Button _watchLink = new() { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
     private TemMascot? _mascot;
     private Border _smartBar = null!;
     private TextBlock _smartSummary = null!;
     private WrapPanel _smartPills = null!;
-    private WrapPanel _favoritesPanel = null!;
-    private StackPanel _watchBody = null!;
-    private StackPanel _historyBody = null!;
     private Func<(int RuleCount, bool IsRunning)>? _watchStateProvider;
-    private Action? _toggleWatch;
     private IReadOnlyList<string> _droppedBatch = Array.Empty<string>();
+    private readonly bool _built;
 
     public HomePage(
         Action<string> navigate,
@@ -53,26 +61,32 @@ internal sealed class HomePage : PageBase
         _openTool = openTool;
         _openRadial = openRadial;
         _dispatchAction = dispatchAction;
-        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Build() };
+        AutomationProperties.SetName(this, "Home page");
+
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = Build()
+        };
+        scroll.SetResourceReference(StyleProperty, "Mac.ScrollViewer");
+        Content = scroll;
+        _built = true;
         RefreshLiveWidgets();
     }
 
-    /// <summary>Linh vật Tem trên trang chủ (để MainWindow đồng bộ biểu cảm nếu cần).</summary>
     public TemMascot? Mascot => _mascot;
 
-    /// <summary>Gắn nguồn trạng thái chạy trực tiếp và hành động bật/tắt nhanh của Watch Folder.</summary>
+    /// <summary>Bấm một mục Gần đây: cửa sổ chính mở trang Lịch sử và chọn đúng lần đó.</summary>
+    public Action<string>? OpenHistoryEntry { get; set; }
+
     public void SetWatchStateProvider(Func<(int RuleCount, bool IsRunning)> provider, Action? toggleWatch = null)
     {
         _watchStateProvider = provider;
-        _toggleWatch = toggleWatch;
         RefreshLiveWidgets();
     }
 
     public override void OnShown() => RefreshLiveWidgets();
-
-    private static Style S(string key) => (Style)Application.Current.FindResource(key);
-
-    private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
     private static string TryLoc(string key, string fallback)
     {
@@ -80,157 +94,265 @@ internal sealed class HomePage : PageBase
         return string.IsNullOrEmpty(value) ? fallback : value;
     }
 
+    private bool IsVi => string.Equals(Loc.Current, "vi", StringComparison.OrdinalIgnoreCase);
+
     private UIElement Build()
     {
-        var root = new StackPanel { Margin = new Thickness(32, 24, 32, 24), MaxWidth = 1400, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var root = new StackPanel { Margin = new Thickness(28, 18, 28, 24), MaxWidth = 860 };
+        root.Children.Add(BuildHeader());
+        root.Children.Add(BuildDropZone());
+        root.Children.Add(BuildSmartBar());
 
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 20) };
-        _mascot = new TemMascot { Width = 64, Height = 67, Margin = new Thickness(0, 0, 16, 0) };
-        header.Children.Add(_mascot);
+        _watchLink.SetResourceReference(StyleProperty, "Mac.Button.Link");
+        _watchLink.Click += (_, _) => _navigate("Watch");
+        root.Children.Add(_watchLink);
+
+        root.Children.Add(BuildSectionHeader(Loc.T("MacHomeRecent"), Loc.T("MacHomeAllHistory"), () => _navigate("History")));
+        _recentGroup.SetResourceReference(StyleProperty, "Mac.Group");
+        _recentGroup.Padding = new Thickness(4);
+        _recentGroup.Child = _recentRows;
+        root.Children.Add(_recentGroup);
+
+        root.Children.Add(BuildSectionHeader(Loc.T("MacSectionFavorites"), Loc.T("HomeToolsAll"), () => _navigate("Tools")));
+        _favoriteHint.Text = Loc.T("MacHomeFavoritesHint");
+        _favoriteHint.SetResourceReference(StyleProperty, "Mac.Callout");
+        root.Children.Add(_favoriteHint);
+        root.Children.Add(_favoritePanel);
+        return root;
+    }
+
+    private UIElement BuildHeader()
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        _mascot = new TemMascot { Width = 40, Height = 42, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(_mascot, Dock.Left);
+        row.Children.Add(_mascot);
+
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        titles.Children.Add(new TextBlock { Text = Loc.T("HomeTitle"), Style = S("BfrTitleText") });
-        titles.Children.Add(new TextBlock { Text = Loc.T("HomeSubtitle"), Style = S("BfrBodyText"), Foreground = Res("BfrFg2"), Margin = new Thickness(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
-        header.Children.Add(titles);
+        _greeting.SetResourceReference(StyleProperty, "Mac.LargeTitle");
+        titles.Children.Add(_greeting);
+        var subtitle = new TextBlock { Text = Loc.T("HomeSubtitle"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        subtitle.SetResourceReference(StyleProperty, "Mac.Callout");
+        titles.Children.Add(subtitle);
+        row.Children.Add(titles);
+        return row;
+    }
 
-        var radial = new Button { Content = Loc.T("HomeRadial"), Style = S("BfrSecondaryButton"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(28, 0, 0, 0) };
-        radial.Click += (_, _) => _openRadial();
-        System.Windows.Automation.AutomationProperties.SetName(radial, Loc.T("HomeRadial"));
-        header.Children.Add(radial);
-        root.Children.Add(header);
+    private UIElement BuildDropZone()
+    {
+        _dropFill.SetResourceReference(Border.BackgroundProperty, "Mac.GroupBg");
+        _dropZone.Children.Add(_dropFill);
+        _dropZone.Children.Add(_dropOutline);
 
-        var grid = new BentoPanel { RowHeight = 80, CollapseWidth = 820 };
+        var content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20) };
+        var glyph = new MacIcon { Size = 34, StrokeThickness = 1.4 };
+        glyph.SetResourceReference(MacIcon.DataProperty, "Icon.Upload");
+        glyph.SetResourceReference(MacIcon.ForegroundProperty, "Mac.Accent");
+        content.Children.Add(glyph);
 
-        // Ô lớn: Smart File Dropzone nhận mọi loại tệp.
-        var hero = new GlassTile { Padding = new Thickness(16) };
-        BentoPanel.SetColSpan(hero, 8);
-        BentoPanel.SetRowSpan(hero, 4);
+        var title = new TextBlock { Text = Loc.T("HomeDropTitle"), TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
+        title.SetResourceReference(StyleProperty, "Mac.Title2");
+        content.Children.Add(title);
 
-        var heroStack = new DockPanel { LastChildFill = true };
+        var hint = new TextBlock { Text = Loc.T("MacHomeDropHint"), TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 14) };
+        hint.SetResourceReference(StyleProperty, "Mac.Callout");
+        content.Children.Add(hint);
 
-        // Thanh hành động ngữ cảnh hiện ngay khi thả tệp vào Smart Dropzone
-        _smartSummary = new TextBlock
+        var browse = MacDetailPane.CreateButton(TryLoc("HomePickFilesBtn", IsVi ? "Chọn tệp…" : "Choose files…"), "Mac.Button.Primary");
+        browse.HorizontalAlignment = HorizontalAlignment.Center;
+        browse.Click += (_, _) => BrowseSmartFiles();
+        content.Children.Add(browse);
+        _dropZone.Children.Add(content);
+
+        AutomationProperties.SetName(_dropZone, "Drop files");
+        SetDropHighlight(false);
+        _dropZone.DragEnter += (_, e) =>
         {
-            Style = S("BfrBodyText"),
-            FontWeight = FontWeights.SemiBold,
-            Foreground = Res("BfrFg"),
-            VerticalAlignment = VerticalAlignment.Center,
-            TextWrapping = TextWrapping.Wrap
+            if (e.Data.GetDataPresent(DataFormats.FileDrop)) SetDropHighlight(true);
         };
-        _smartPills = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var clearSmartBtn = new Button
+        _dropZone.DragLeave += (_, e) =>
         {
-            Content = TryLoc("HomeSmartDropClear", "Clear"),
-            Style = S("BfrGhostButton"),
-            Padding = new Thickness(8, 2, 8, 2),
-            FontSize = 11.5,
-            VerticalAlignment = VerticalAlignment.Center
+            // DragLeave cũng phát khi con trỏ đi qua phần tử con: chỉ tắt khi đã ra khỏi vùng.
+            var at = e.GetPosition(_dropZone);
+            if (at.X <= 0 || at.Y <= 0 || at.X >= _dropZone.ActualWidth || at.Y >= _dropZone.ActualHeight) SetDropHighlight(false);
         };
-        clearSmartBtn.Click += (_, _) => ClearDroppedBatch();
+        _dropZone.DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        };
+        _dropZone.Drop += (_, e) =>
+        {
+            SetDropHighlight(false);
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] dropped && dropped.Length > 0)
+                OnSmartFilesDropped(dropped);
+            e.Handled = true;
+        };
+        return _dropZone;
+    }
 
-        var smartHeader = new DockPanel { LastChildFill = true };
-        DockPanel.SetDock(clearSmartBtn, Dock.Right);
-        smartHeader.Children.Add(clearSmartBtn);
-        smartHeader.Children.Add(_smartSummary);
+    /// <summary>M6: đang kéo tệp phía trên thì viền đứt thành viền liền màu nhấn và vùng "thở".</summary>
+    private void SetDropHighlight(bool on)
+    {
+        _dropOutline.StrokeDashArray = on ? null : new DoubleCollection { 5, 4 };
+        _dropOutline.SetResourceReference(Shape.StrokeProperty, on ? "Mac.Accent" : "Mac.ControlBorder");
+        _dropFill.SetResourceReference(Border.BackgroundProperty, on ? "Mac.AccentSoft" : "Mac.GroupBg");
+        Motion.Breathe(_dropZone, on);
+    }
 
-        var smartInner = new StackPanel();
-        smartInner.Children.Add(smartHeader);
-        smartInner.Children.Add(_smartPills);
+    private UIElement BuildSmartBar()
+    {
+        _smartSummary = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        _smartSummary.SetResourceReference(TextBlock.ForegroundProperty, "Mac.Label");
+        _smartPills = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+
+        var clear = MacDetailPane.CreateButton(TryLoc("HomeSmartDropClear", IsVi ? "Xoá" : "Clear"), "Mac.Button.Link");
+        clear.VerticalAlignment = VerticalAlignment.Center;
+        clear.Click += (_, _) => ClearDroppedBatch();
+
+        var header = new DockPanel();
+        DockPanel.SetDock(clear, Dock.Right);
+        header.Children.Add(clear);
+        header.Children.Add(_smartSummary);
+
+        var inner = new StackPanel();
+        inner.Children.Add(header);
+        inner.Children.Add(_smartPills);
 
         _smartBar = new Border
         {
-            Background = Res("BfrGlassFillStrong"),
-            BorderBrush = Res("BfrAccFg"),
+            CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 10, 0, 0),
+            Padding = new Thickness(12, 10, 12, 4),
+            Margin = new Thickness(0, 12, 0, 0),
             Visibility = Visibility.Collapsed,
-            Child = smartInner
+            Child = inner
         };
-        DockPanel.SetDock(_smartBar, Dock.Bottom);
-        heroStack.Children.Add(_smartBar);
+        _smartBar.SetResourceReference(Border.BackgroundProperty, "Mac.AccentSoft");
+        _smartBar.SetResourceReference(Border.BorderBrushProperty, "Mac.Accent");
+        return _smartBar;
+    }
 
-        var dropContent = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        dropContent.Children.Add(new TextBlock { Text = Loc.T("HomeDropTitle"), Style = S("BfrHeadingText"), HorizontalAlignment = HorizontalAlignment.Center });
-        dropContent.Children.Add(new TextBlock { Text = Loc.T("HomeDropHint"), Style = S("BfrBodyText"), Foreground = Res("BfrFg2"), Margin = new Thickness(0, 4, 0, 14), HorizontalAlignment = HorizontalAlignment.Center });
+    private static UIElement BuildSectionHeader(string title, string linkText, Action link)
+    {
+        var dock = new DockPanel { Margin = new Thickness(2, 22, 0, 8) };
+        var button = MacDetailPane.CreateButton(linkText, "Mac.Button.Link");
+        button.Click += (_, _) => link();
+        DockPanel.SetDock(button, Dock.Right);
+        dock.Children.Add(button);
 
-        var heroButtons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
-        var goPdf = new Button { Content = TryLoc("NavPdfStudio", "PDF Studio"), Style = S("BfrPrimaryButton"), Margin = new Thickness(0, 0, 8, 6) };
-        goPdf.Click += (_, _) => _navigate("PdfStudio");
-        var goDocs = new Button { Content = TryLoc("NavDocsOcr", "Docs & OCR"), Style = S("BfrSecondaryButton"), Margin = new Thickness(0, 0, 8, 6) };
-        goDocs.Click += (_, _) => _navigate("DocsOcr");
-        var goRename = new Button { Content = Loc.T("HomeDropButton"), Style = S("BfrSecondaryButton"), Margin = new Thickness(0, 0, 0, 6) };
-        goRename.Click += (_, _) => _navigate("Rename");
-        heroButtons.Children.Add(goPdf);
-        heroButtons.Children.Add(goDocs);
-        heroButtons.Children.Add(goRename);
-        dropContent.Children.Add(heroButtons);
+        var text = new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center };
+        text.SetResourceReference(StyleProperty, "Mac.Headline");
+        dock.Children.Add(text);
+        return dock;
+    }
 
-        _drop = new ContentControl { Style = S("BfrDropZone"), MinHeight = 160, Content = dropContent, Focusable = false, IsTabStop = false, VerticalAlignment = VerticalAlignment.Stretch };
-        System.Windows.Automation.AutomationProperties.SetName(_drop, Loc.T("HomeDropTitle"));
-        _drop.DragEnter += (_, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) _drop.Tag = "drag"; };
-        _drop.DragLeave += (_, _) => _drop.Tag = null;
-        _drop.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
-        _drop.Drop += (_, e) =>
+    private void RefreshRecent()
+    {
+        IReadOnlyList<HistoryEntry> recent;
+        try { recent = new HistoryStore(new RealFileSystem()).LoadAll().Take(RecentCount).ToList(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { recent = Array.Empty<HistoryEntry>(); }
+
+        _recentRows.Children.Clear();
+        if (recent.Count == 0)
         {
-            _drop.Tag = null;
-            if (e.Data.GetData(DataFormats.FileDrop) is string[] dropped && dropped.Length > 0)
+            var empty = new TextBlock { Text = Loc.T("MacHomeRecentEmpty"), Margin = new Thickness(10, 12, 10, 12), TextWrapping = TextWrapping.Wrap };
+            empty.SetResourceReference(StyleProperty, "Mac.Callout");
+            _recentRows.Children.Add(empty);
+            return;
+        }
+
+        foreach (var entry in recent) _recentRows.Children.Add(BuildRecentRow(entry));
+    }
+
+    private UIElement BuildRecentRow(HistoryEntry entry)
+    {
+        var title = string.IsNullOrEmpty(entry.PresetText) ? Loc.T("MacHistoryRunDefault") : entry.PresetText;
+        var detail = $"{Loc.F("MacFilesCount", entry.Total)} · {HistoryPage.FormatLocalAndRelative(entry.StartedUtc)}";
+
+        var row = new DockPanel();
+        var icon = new MacIcon { Size = 17, Margin = new Thickness(0, 0, 10, 0) };
+        icon.SetResourceReference(MacIcon.DataProperty, "Icon.History");
+        icon.SetResourceReference(MacIcon.ForegroundProperty, "Mac.Label3");
+        DockPanel.SetDock(icon, Dock.Left);
+        row.Children.Add(icon);
+
+        var status = new TextBlock { Text = entry.StatusText, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        status.SetResourceReference(TextBlock.ForegroundProperty, entry.Failed > 0 ? "Mac.Bad" : "Mac.Label3");
+        DockPanel.SetDock(status, Dock.Right);
+        row.Children.Add(status);
+
+        var text = new StackPanel();
+        var name = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "Mac.Label");
+        var sub = new TextBlock { Text = detail, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+        sub.SetResourceReference(TextBlock.ForegroundProperty, "Mac.Label3");
+        text.Children.Add(name);
+        text.Children.Add(sub);
+        row.Children.Add(text);
+
+        var button = new Button { Content = row };
+        button.SetResourceReference(StyleProperty, "Mac.ListRow");
+        AutomationProperties.SetName(button, $"{title}, {detail}, {entry.StatusText}");
+        var id = entry.Id;
+        button.Click += (_, _) =>
+        {
+            if (OpenHistoryEntry is not null) OpenHistoryEntry(id);
+            else _navigate("History");
+        };
+        return button;
+    }
+
+    private void RefreshFavorites()
+    {
+        var pinned = new HashSet<string>(SettingsStore.Load().FavoriteTools ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+        var catalog = new List<(string Key, string Title)>
+        {
+            ("page:PdfStudio", Loc.T("NavPdfStudio")),
+            ("page:DocsOcr", Loc.T("NavDocsOcr")),
+            ("page:Rename", Loc.T("NavRename")),
+            ("page:MediaClean", Loc.T("NavMediaClean"))
+        };
+        catalog.AddRange(ToolCatalog.Create().Select(t => (t.Key, Loc.T(t.TitleKey))));
+        catalog.Add(("quarantine", Loc.T("ToolQuarantineTitle")));
+
+        _favoritePanel.Children.Clear();
+        foreach (var (key, title) in catalog.Where(c => pinned.Contains(c.Key)))
+        {
+            var tile = new MacToolTile(key, title, string.Empty, isFavorite: true);
+            tile.SetFavoriteTips(TryLoc("ToolsFavoriteAddTip", "Pin to Favorites"), TryLoc("ToolsFavoriteRemoveTip", "Remove from Favorites"));
+            tile.Opened += opened => MacZoom.Open(opened.Icon, () => OpenFavorite(opened.Key));
+            tile.FavoriteToggled += (changed, keep) =>
             {
-                OnSmartFilesDropped(dropped);
-            }
-            e.Handled = true;
-        };
-        heroStack.Children.Add(_drop);
-        hero.Content = heroStack;
-        grid.Children.Add(hero);
+                if (!keep) Unpin(changed.Key);
+            };
+            _favoritePanel.Children.Add(tile);
+        }
 
-        // Dải ★ Công cụ yêu thích + truy cập nhanh.
-        var tools = new GlassTile { Header = TryLoc("HomeFavoritesTitle", "★ Favorite Tools"), Icon = "\uE735", Padding = new Thickness(18, 16, 18, 14) };
-        BentoPanel.SetColSpan(tools, 4);
-        BentoPanel.SetRowSpan(tools, 4);
-        var toolsDock = new DockPanel { LastChildFill = true };
-        var more = new Button { Content = Loc.T("HomeToolsAll"), Style = S("BfrGhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
-        more.Click += (_, _) => _navigate("Tools");
-        DockPanel.SetDock(more, Dock.Bottom);
-        toolsDock.Children.Add(more);
+        _favoriteHint.Visibility = _favoritePanel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-        _favoritesPanel = new WrapPanel { Orientation = Orientation.Horizontal };
-        toolsDock.Children.Add(_favoritesPanel);
-        tools.Content = toolsDock;
-        grid.Children.Add(tools);
+    private void OpenFavorite(string key)
+    {
+        if (key.StartsWith("page:", StringComparison.Ordinal)) _navigate(key["page:".Length..]);
+        else _openTool(key);
+    }
 
-        // Thẻ sống: Theo dõi thư mục.
-        _watchBody = new StackPanel();
-        var watchTile = new GlassTile
-        {
-            Header = Loc.T("HomeWatchTitle"),
-            Icon = "\uE7B3",
-            CornerRadius = (CornerRadius)Application.Current.FindResource("BfrRadiusTileSm"),
-            Padding = new Thickness(18, 14, 18, 14),
-            Content = _watchBody
-        };
-        BentoPanel.SetColSpan(watchTile, 6);
-        BentoPanel.SetRowSpan(watchTile, 3);
-        System.Windows.Automation.AutomationProperties.SetName(watchTile, Loc.T("HomeWatchTitle"));
-        grid.Children.Add(watchTile);
+    private void Unpin(string key)
+    {
+        var settings = SettingsStore.Load();
+        settings.FavoriteTools = (settings.FavoriteTools ?? new List<string>()).Where(k => !string.Equals(k, key, StringComparison.OrdinalIgnoreCase)).ToList();
+        SettingsStore.Save(settings);
+        (Window.GetWindow(this) as MainWindow)?.RefreshSidebarFavorites();
+        // Dựng lại sau khi sự kiện bấm chạy xong: không gỡ ô ngay trong sự kiện của chính nó.
+        Dispatcher.BeginInvoke(new Action(RefreshFavorites));
+    }
 
-        // Thẻ sống: Lịch sử gần đây + Hoàn tác 1 chạm.
-        _historyBody = new StackPanel();
-        var historyTile = new GlassTile
-        {
-            Header = Loc.T("HomeHistoryTitle"),
-            Icon = "\uE81C",
-            CornerRadius = (CornerRadius)Application.Current.FindResource("BfrRadiusTileSm"),
-            Padding = new Thickness(18, 14, 18, 14),
-            Content = _historyBody
-        };
-        BentoPanel.SetColSpan(historyTile, 6);
-        BentoPanel.SetRowSpan(historyTile, 3);
-        System.Windows.Automation.AutomationProperties.SetName(historyTile, Loc.T("HomeHistoryTitle"));
-        grid.Children.Add(historyTile);
-
-        root.Children.Add(grid);
-        return root;
+    private void BrowseSmartFiles()
+    {
+        var dlg = new OpenFileDialog { Multiselect = true, Filter = "All files (*.*)|*.*" };
+        if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0)
+            OnSmartFilesDropped(dlg.FileNames);
     }
 
     private void OnSmartFilesDropped(string[] dropped)
@@ -238,7 +360,6 @@ internal sealed class HomePage : PageBase
         var files = dropped.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (files.Count == 0) return;
 
-        // Nếu không có bộ điều phối v3.0, giữ hành vi cũ gửi thẳng sang Rename.
         if (_dispatchAction is null)
         {
             _dropFiles(files);
@@ -248,8 +369,7 @@ internal sealed class HomePage : PageBase
         _droppedBatch = files;
         var ctx = RadialContextInfo.Classify(files);
         var summaryArg = string.IsNullOrEmpty(ctx.Subtitle) ? ctx.DisplayTitle : $"{ctx.DisplayTitle} ({ctx.Subtitle})";
-        _smartSummary.Text = string.Format(TryLoc("HomeSmartDropDetected", "Detected {0} — choose an instant action:"), summaryArg);
-
+        _smartSummary.Text = string.Format(TryLoc("HomeSmartDropDetected", "Phát hiện {0} — chọn thao tác tức thì:"), summaryArg);
         _smartPills.Children.Clear();
 
         void AddPill(string label, string targetPage, string? mode, bool primary = false)
@@ -257,11 +377,9 @@ internal sealed class HomePage : PageBase
             var btn = new Button
             {
                 Content = label,
-                Style = S(primary ? "BfrPrimaryButton" : "BfrSecondaryButton"),
-                Padding = new Thickness(12, 6, 12, 6),
-                Margin = new Thickness(0, 0, 6, 6),
-                FontSize = 12
+                Margin = new Thickness(0, 0, 6, 6)
             };
+            btn.SetResourceReference(StyleProperty, primary ? "Mac.Button.Primary" : "Mac.Button");
             btn.Click += (_, _) =>
             {
                 var batch = _droppedBatch;
@@ -275,42 +393,39 @@ internal sealed class HomePage : PageBase
         switch (ctx.Kind)
         {
             case RadialContextKind.SinglePdf:
-                AddPill(TryLoc("HomeQuickSplitPdf", "Split / Organize"), "pdf-studio", "organize", primary: true);
-                AddPill(TryLoc("HomeQuickCompressPdf", "Compress PDF"), "pdf-studio", "compress");
-                AddPill(TryLoc("HomeQuickOcr", "OCR Extract Text"), "docs-ocr", "ocr");
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(TryLoc("HomeQuickSplitPdf", "Tách / Sắp xếp PDF"), "pdf-studio", "organize", primary: true);
+                AddPill(TryLoc("HomeQuickCompressPdf", "Nén PDF"), "pdf-studio", "compress");
+                AddPill(TryLoc("PdfModeSecurity", "Bảo mật"), "pdf-studio", "security");
+                AddPill(TryLoc("PdfModeConvert", "Chuyển đổi"), "pdf-studio", "convert");
+                AddPill(TryLoc("HomeQuickOcr", "Chạy OCR"), "docs-ocr", "ocr");
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
-
             case RadialContextKind.MultiplePdf:
-                AddPill(string.Format(TryLoc("HomeQuickMergePdf", "Merge {0} PDFs"), files.Count), "pdf-studio", "organize", primary: true);
-                AddPill(TryLoc("HomeQuickCompressPdf", "Compress PDF"), "pdf-studio", "compress");
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(string.Format(TryLoc("HomeQuickMergePdf", "Gộp {0} PDF"), files.Count), "pdf-studio", "organize", primary: true);
+                AddPill(TryLoc("HomeQuickCompressPdf", "Nén PDF"), "pdf-studio", "compress");
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
-
             case RadialContextKind.OfficeDoc:
-                AddPill(TryLoc("HomeQuickConvertPdf", "Convert to PDF"), "docs-ocr", "convert", primary: true);
-                AddPill(TryLoc("HomeQuickCleanOffice", "Clean Metadata"), "docs-ocr", "privacy");
+                AddPill(TryLoc("HomeQuickConvertPdf", "Chuyển sang PDF"), "docs-ocr", "convert", primary: true);
+                AddPill(TryLoc("HomeQuickCleanOffice", "Xoá dữ liệu ẩn"), "docs-ocr", "privacy");
                 if (ctx.HasXlsx) AddPill(TryLoc("HomeQuickSpreadsheet", "XLSX ↔ CSV/JSON"), "docs-ocr", "spreadsheet");
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
-
             case RadialContextKind.Images:
-                AddPill(TryLoc("HomeQuickImagesToPdf", "Images → PDF"), "pdf-studio", "organize", primary: true);
-                AddPill(TryLoc("HomeQuickOcr", "OCR Extract Text"), "docs-ocr", "ocr");
+                AddPill(TryLoc("HomeQuickImagesToPdf", "Ảnh sang PDF"), "pdf-studio", "organize", primary: true);
+                AddPill(TryLoc("HomeQuickOcr", "Chạy OCR"), "docs-ocr", "ocr");
                 AddPill(Loc.T("ToolImagesTitle"), "tool:images", null);
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
-
             case RadialContextKind.TextData:
-                AddPill(TryLoc("HomeQuickConvertPdf", "Convert to PDF"), "docs-ocr", "convert", primary: true);
+                AddPill(TryLoc("HomeQuickConvertPdf", "Chuyển sang PDF"), "docs-ocr", "convert", primary: true);
                 AddPill(TryLoc("HomeQuickSpreadsheet", "XLSX ↔ CSV/JSON"), "docs-ocr", "spreadsheet");
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
-
             default:
-                AddPill(string.Format(TryLoc("HomeQuickMergePdf", "Merge {0} PDFs"), files.Count), "pdf-studio", "organize", primary: true);
-                AddPill(TryLoc("HomeQuickConvertPdf", "Convert to PDF"), "docs-ocr", "convert");
-                AddPill(TryLoc("HomeQuickRename", "Batch Rename"), "rename", null);
+                AddPill(string.Format(TryLoc("HomeQuickMergePdf", "Gộp {0} tệp"), files.Count), "pdf-studio", "organize", primary: true);
+                AddPill(TryLoc("HomeQuickConvertPdf", "Chuyển sang PDF"), "docs-ocr", "convert");
+                AddPill(TryLoc("HomeQuickRename", "Đổi tên hàng loạt"), "rename", null);
                 break;
         }
 
@@ -324,79 +439,15 @@ internal sealed class HomePage : PageBase
         _smartBar.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>Làm mới dữ liệu sống trên thẻ Yêu thích, Watch folders và thẻ History.</summary>
     public void RefreshLiveWidgets()
     {
-        RefreshFavoritesTile();
-        RefreshWatchTile();
-        RefreshHistoryTile();
-    }
-
-    private void RefreshFavoritesTile()
-    {
-        if (_favoritesPanel is null) return;
-        _favoritesPanel.Children.Clear();
-
-        var favKeys = SettingsStore.Load().FavoriteTools ?? new List<string>();
-        var catalog = ToolCatalog.Create().ToDictionary(t => t.Key, StringComparer.OrdinalIgnoreCase);
-
-        if (favKeys.Count > 0)
-        {
-            foreach (var key in favKeys.Take(6))
-            {
-                if (!catalog.TryGetValue(key, out var tool)) continue;
-                var toolKey = tool.Key;
-                AddFavoriteButton(tool.Icon, TryLoc(tool.TitleKey, tool.Key), () => _openTool(toolKey));
-            }
-        }
-
-        // Nếu chưa gắn sao công cụ nào, hiển thị các lối tắt Hub mặc định.
-        if (_favoritesPanel.Children.Count == 0)
-        {
-            AddFavoriteButton("\uEA90", TryLoc("NavPdfStudio", "PDF Studio"), () => _navigate("PdfStudio"));
-            AddFavoriteButton("\uE8A5", TryLoc("NavDocsOcr", "Docs & OCR"), () => _navigate("DocsOcr"));
-            AddFavoriteButton("\uE8CB", Loc.T("ToolOrganizeTitle"), () => _openTool("organize"));
-            AddFavoriteButton("\uEB9F", Loc.T("ToolImagesTitle"), () => _openTool("images"));
-            AddFavoriteButton("\uE8C8", Loc.T("ToolDuplicatesTitle"), () => _openTool("duplicates"));
-        }
-    }
-
-    private void AddFavoriteButton(string icon, string label, Action onClick)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new TextBlock
-        {
-            Text = icon,
-            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-            FontSize = 13.5,
-            Foreground = Res("BfrAccFg"),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 7, 0)
-        });
-        sp.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = 12.5,
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        var button = new Button
-        {
-            Content = sp,
-            Style = S("BfrSecondaryButton"),
-            Padding = new Thickness(11, 7, 11, 7),
-            Margin = new Thickness(0, 0, 6, 6)
-        };
-        button.Click += (_, _) => onClick();
-        _favoritesPanel.Children.Add(button);
-    }
-
-    private void RefreshWatchTile()
-    {
-        if (_watchBody is null) return;
-        _watchBody.Children.Clear();
+        if (!_built) return;
+        _greeting.Text = Loc.T(MacGreeting.Key(DateTime.Now.Hour));
+        RefreshRecent();
+        RefreshFavorites();
 
         int ruleCount;
-        bool isRunning;
+        var isRunning = false;
         if (_watchStateProvider is not null)
         {
             (ruleCount, isRunning) = _watchStateProvider();
@@ -406,142 +457,9 @@ internal sealed class HomePage : PageBase
             var appData = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatchFileRenamer");
             var store = new WatchRuleStore(new RealFileSystem(), System.IO.Path.Combine(appData, "watch", "rules.json"));
             ruleCount = store.Load().Count(r => r.Enabled);
-            isRunning = false;
         }
 
-        var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 8) };
-        statusRow.Children.Add(new Ellipse
-        {
-            Width = 8,
-            Height = 8,
-            Fill = Res(isRunning ? "BfrOk" : "BfrFg3"),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0)
-        });
-        var stateLabel = isRunning
-            ? TryLoc("HomeWatchRunning", "Running")
-            : TryLoc("HomeWatchPaused", "Paused");
-        var summaryText = ruleCount > 0
-            ? string.Format(TryLoc("HomeWatchSummary", "{0} active rule(s) · {1}"), ruleCount, stateLabel)
-            : Loc.T("HomeWatchHint");
-        statusRow.Children.Add(new TextBlock
-        {
-            Text = summaryText,
-            Style = S("BfrBodyText"),
-            Foreground = Res("BfrFg2"),
-            TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center
-        });
-        _watchBody.Children.Add(statusRow);
-
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        var openBtn = new Button
-        {
-            Content = TryLoc("HomeWatchOpen", "Open Watch Folder"),
-            Style = S("BfrSecondaryButton"),
-            Margin = new Thickness(0, 0, 8, 0)
-        };
-        openBtn.Click += (_, _) => _navigate("Watch");
-        actions.Children.Add(openBtn);
-
-        if (ruleCount > 0 && _toggleWatch is not null)
-        {
-            var toggleBtn = new Button
-            {
-                Content = isRunning ? Loc.T("WatchStop") : Loc.T("WatchStart"),
-                Style = S(isRunning ? "BfrGhostButton" : "BfrPrimaryButton")
-            };
-            toggleBtn.Click += (_, _) =>
-            {
-                _toggleWatch();
-                RefreshWatchTile();
-            };
-            actions.Children.Add(toggleBtn);
-        }
-
-        _watchBody.Children.Add(actions);
-    }
-
-    private void RefreshHistoryTile()
-    {
-        if (_historyBody is null) return;
-        _historyBody.Children.Clear();
-
-        var fs = new RealFileSystem();
-        var store = new HistoryStore(fs);
-        var recent = store.LoadAll().Take(3).ToList();
-
-        if (recent.Count == 0)
-        {
-            _historyBody.Children.Add(new TextBlock
-            {
-                Text = Loc.T("HomeHistoryHint"),
-                Style = S("BfrCaptionText"),
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 2, 0, 10)
-            });
-        }
-        else
-        {
-            foreach (var entry in recent)
-            {
-                var captured = entry;
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-
-                var undoBtn = new Button
-                {
-                    Content = TryLoc("QuickUndo", "Undo"),
-                    Style = S("BfrGhostButton"),
-                    Padding = new Thickness(8, 2, 8, 2),
-                    FontSize = 11.5,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    IsEnabled = !string.IsNullOrWhiteSpace(captured.JournalPath) && File.Exists(captured.JournalPath)
-                };
-                undoBtn.Click += async (_, _) =>
-                {
-                    undoBtn.IsEnabled = false;
-                    var result = await Task.Run(() => new UndoService(fs).UndoJournal(captured.JournalPath));
-                    var msg = Loc.F("UndoMessage", result.Undone, result.Total)
-                        + (result.Failed > 0 ? Loc.F("UndoPartial", result.Failed) : string.Empty);
-                    MessageBox.Show(Window.GetWindow(this), msg, Loc.T("UndoTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-                    RefreshHistoryTile();
-                };
-                DockPanel.SetDock(undoBtn, Dock.Right);
-                row.Children.Add(undoBtn);
-
-                var utc = captured.StartedUtc.Kind == DateTimeKind.Utc
-                    ? captured.StartedUtc
-                    : DateTime.SpecifyKind(captured.StartedUtc, DateTimeKind.Utc);
-                var rel = HistoryPage.FormatRelative(DateTime.UtcNow - utc);
-                var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                info.Children.Add(new TextBlock
-                {
-                    Text = $"{captured.Succeeded}/{captured.Total} · {captured.StatusText}",
-                    FontWeight = FontWeights.SemiBold,
-                    FontSize = 12.5,
-                    Foreground = Res("BfrFg"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                info.Children.Add(new TextBlock
-                {
-                    Text = string.IsNullOrWhiteSpace(captured.PresetText) ? rel : $"{rel} · {captured.PresetText}",
-                    FontSize = 11,
-                    Foreground = Res("BfrFg3"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                row.Children.Add(info);
-                _historyBody.Children.Add(row);
-            }
-        }
-
-        var openHistory = new Button
-        {
-            Content = TryLoc("HomeHistoryOpen", "View full history"),
-            Style = S("BfrGhostButton"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 2, 0, 0)
-        };
-        openHistory.Click += (_, _) => _navigate("History");
-        _historyBody.Children.Add(openHistory);
+        _watchLink.Content = Loc.F(isRunning ? "MacHomeWatching" : "MacHomeWatchIdle", ruleCount);
+        _watchLink.Visibility = ruleCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

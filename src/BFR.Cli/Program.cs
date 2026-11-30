@@ -267,19 +267,18 @@ int Rename(string[] rest)
     }
 
     var steps = new RenamePlanner().Plan(pairs);
-    var result = new RenameExecutor(fs, journalDir).Execute(steps, appVersion);
-
-    historyStore.Add(new HistoryEntry
-    {
-        Id = result.JournalId,
-        StartedUtc = DateTime.UtcNow,
-        Preset = presetName,
-        Total = result.TotalSteps,
-        Succeeded = result.Succeeded,
-        Failed = result.Failed,
-        Status = result.Cancelled ? "cancelled" : result.Failed > 0 ? "partial" : "completed",
-        JournalPath = result.JournalPath
-    });
+    var result = new RenameExecutor(fs, journalDir).Execute(steps, appVersion,
+        record: run => historyStore.Add(new HistoryEntry
+        {
+            Id = run.JournalId,
+            StartedUtc = DateTime.UtcNow,
+            Preset = presetName,
+            Total = run.TotalSteps,
+            Succeeded = run.Succeeded,
+            Failed = run.Failed,
+            Status = run.Cancelled ? "cancelled" : run.Failed > 0 ? "partial" : "completed",
+            JournalPath = run.JournalPath
+        }));
 
     if (structured)
     {
@@ -593,7 +592,8 @@ int WatchRules(string rulesFile)
         return 1;
     }
 
-    var processor = new WorkflowWatchProcessor(fs, journalDir, new CompositeMetadataProvider(new ExifMetadataReader(), new MediaMetadataReader(), new AudioTagReader()));
+    var processor = new WorkflowWatchProcessor(fs, journalDir, new CompositeMetadataProvider(new ExifMetadataReader(), new MediaMetadataReader(), new AudioTagReader()),
+        documents: new BFR.Documents.Workflow.DocumentWorkflowStepExecutor(licenseService.Allows));
     using var manager = new WatchFolderManager(fs, processor);
     manager.Logged += (_, e) => Console.WriteLine($"[{(string.IsNullOrWhiteSpace(e.Rule.Name) ? e.Rule.Folder : e.Rule.Name)}] {e.Entry.Format()}");
 
@@ -811,7 +811,7 @@ static int ParseInt(string? s, int fallback) => int.TryParse(s, out var v) ? v :
 static void PrintHelp()
 {
     Console.WriteLine("""
-Batch File Renamer CLI
+FileFlow Studio CLI
 
   bfr rename <paths...> [options]
     --file-list <list.txt>           Nạp danh sách tệp từ tệp văn bản

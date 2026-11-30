@@ -19,6 +19,7 @@ public static class ThemeManager
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaSystemBackdropType = 38;
     private const int DwmSystemBackdropMica = 2;
+    private const int DwmSystemBackdropMicaAlt = 4;
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -35,6 +36,9 @@ public static class ThemeManager
 
     /// <summary>True nếu đang dùng nền tối (kể cả khi Current = System).</summary>
     public static bool IsDark { get; private set; }
+
+    /// <summary>Phát sau khi đổi theme sáng/tối, bảng màu nhấn hoặc hiệu ứng để các trang dựng bằng code cập nhật lại.</summary>
+    public static event EventHandler? ThemeChanged;
 
     /// <summary>Áp dụng theme cho toàn ứng dụng và các cửa sổ đang mở.</summary>
     public static void Apply(AppTheme theme)
@@ -58,6 +62,7 @@ public static class ThemeManager
         // Gọi trước để biết có đang ở tương phản cao hay không (khi đó WPF-UI dùng theme HighContrast, không Mica).
         var settings = SettingsStore.Load();
         BfrTheme.UserReduceEffects = settings.ReduceEffects;
+        Motion.UserReduced = settings.ReduceMotion;
         BfrTheme.Apply(IsDark, BfrTheme.ParseAccent(settings.AccentPalette));
 
         Wpf.Ui.Appearance.ApplicationThemeManager.Apply(
@@ -87,9 +92,10 @@ public static class ThemeManager
             app.Resources.MergedDictionaries.Add(dictionary);
         }
 
-        // Nút Primary, mục chọn của WPF-UI theo bảng màu nhấn của BFR thay vì màu nhấn của Windows.
-        if (Application.Current.TryFindResource("BfrAcc1Color") is Color brand && !BfrTheme.IsHighContrast)
+        // Công tắc, nút Primary, mục chọn của WPF-UI theo màu nhấn trong cài đặt (không theo màu nhấn của Windows).
+        if (!BfrTheme.IsHighContrast)
         {
+            var brand = MacTheme.Solid(BFR.Presentation.Design.MacAccents.Parse(settings.AccentPalette).Fill).Color;
             Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(
                 brand, IsDark ? Wpf.Ui.Appearance.ApplicationTheme.Dark : Wpf.Ui.Appearance.ApplicationTheme.Light);
         }
@@ -101,6 +107,8 @@ public static class ThemeManager
         {
             RefreshBackdrop(window);
         }
+
+        ThemeChanged?.Invoke(null, EventArgs.Empty);
     }
 
     /// <summary>Nạp style dùng chung (Theme.xaml) đúng một lần.</summary>
@@ -137,6 +145,9 @@ public static class ThemeManager
     /// <summary>Bật Mica cho cửa sổ (Windows 11 22H2+). Win10 dùng nền đặc.</summary>
     public static void RefreshBackdrop(Window window)
     {
+        // Cửa sổ trong suốt tạo hình riêng (FloatingOrb, RadialMenu, QuickToast, CommandPalette) giữ nguyên nền Transparent.
+        if (window.AllowsTransparency) return;
+
         try
         {
             var handle = new WindowInteropHelper(window).Handle;
@@ -145,6 +156,9 @@ public static class ThemeManager
             var dark = IsDark && !BfrTheme.IsHighContrast ? 1 : 0;
             DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
 
+            // Cửa sổ Cài đặt tự đặt nền đặc theo bảng màu Mac: không xoá nền và không gắn Mica.
+            if (window is SettingsWindow) return;
+
             // Tương phản cao: nền đặc của hệ thống, không Mica (Mica làm mờ độ tương phản chữ).
             var solid = !BfrTheme.GlassEffectsEnabled;
             if (solid) window.SetResourceReference(Window.BackgroundProperty, "AppBackground");
@@ -152,7 +166,8 @@ public static class ThemeManager
 
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621))
             {
-                var backdrop = solid ? 1 : DwmSystemBackdropMica;
+                // Cửa sổ chính dùng Mica Alt (đậm hơn) cho thanh bên kiểu Finder.
+                var backdrop = solid ? 1 : window is MainWindow ? DwmSystemBackdropMicaAlt : DwmSystemBackdropMica;
                 DwmSetWindowAttribute(handle, DwmwaSystemBackdropType, ref backdrop, sizeof(int));
             }
         }
