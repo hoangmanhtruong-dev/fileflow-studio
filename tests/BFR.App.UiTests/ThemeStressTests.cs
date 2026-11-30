@@ -108,7 +108,7 @@ public class ThemeStressTests
         }
 
         var alive = weak.Count(w => w.IsAlive);
-        Assert.True(alive <= 1, $"{alive}/{Count} trang Cài đặt cũ vẫn sống sau GC khi không có client UIA: app tự giữ trang cũ (rò rỉ thật)");
+        Assert.True(alive <= 1, LeakDiag.Explain("BFR.App.SettingsPage") + $"{alive}/{Count} trang Cài đặt cũ vẫn sống sau GC khi không có client UIA: app tự giữ trang cũ (rò rỉ thật)");
     }
 
     [Fact]
@@ -143,6 +143,6 @@ public class ThemeStressTests
         }
 
         var alive = weak.Count(w => w.IsAlive);
-        Assert.True(alive <= Count / 5, $"{alive}/{Count} cửa sổ đã bỏ vẫn còn sống sau GC: nghi bị giữ bởi sự kiện tĩnh hoặc từ điển tài nguyên");
+        Assert.True(alive <= Count / 5, LeakDiag.Explain("BFR.App.BfrGalleryWindow") + $"{alive}/{Count} cửa sổ đã bỏ vẫn còn sống sau GC: nghi bị giữ bởi sự kiện tĩnh hoặc từ điển tài nguyên");
     }
 }
