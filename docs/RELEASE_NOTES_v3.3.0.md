@@ -37,5 +37,5 @@ Toàn bộ giao diện được dựng lại từ nền tảng v3.2/v3.3. Tính 
 - Hoàn tác thử lại khi tệp đang bị chương trình khác giữ trong chốc lát.
 - **Mở nhiều tệp khi app đang tắt:** trên máy khởi động chậm, app chờ đủ lâu và báo lỗi nếu vẫn không gửi được.
 - **Theo dõi thư mục:** thêm quy tắc đầu tiên không còn làm app đóng đột ngột; tệp đến trong lúc đang khởi động không còn bị bỏ sót; tắt quy tắc từ danh sách không còn bị bật lại.
-- Cập nhật logo/biểu tượng ứng dụng mới, bổ sung đầy đủ thông báo giấy phép bên thứ ba (`docs/THIRD_PARTY_NOTICES.md`) và cập nhật nguồn kiểm tra bản mới sang `mtruongforwork/fileflow-studio`.
+- Cập nhật logo/biểu tượng ứng dụng mới, bổ sung đầy đủ thông báo giấy phép bên thứ ba (`docs/THIRD_PARTY_NOTICES.md`) và cập nhật nguồn kiểm tra bản mới sang `hoangmanhtruong-dev/fileflow-studio`.
 - Soak 20 phút đạt (50 mẫu, 9 vòng Áp dụng/Hoàn tác toàn vẹn, độ trễ UIA p50 0 ms).

@@ -6,8 +6,8 @@
 
 **An offline file and document toolkit for Windows: batch rename, PDF, Office, OCR and images, with undo for every action.**
 
-[![CI](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/codeql.yml/badge.svg)](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/codeql.yml)
+[![CI](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/codeql.yml/badge.svg)](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white)](#requirements)
@@ -57,7 +57,7 @@ FileFlow Studio (formerly **BFR – Batch File Renamer**) started as a safe batc
 ## Install
 
 - **Microsoft Store:** [FileFlow Studio](https://apps.microsoft.com/detail/MTDStudio.BFR-BatchFileRenamer). This is the easiest way to get signed builds and automatic updates.
-- **Portable / MSIX:** download from [Releases](https://github.com/mtruongforwork/fileflow-studio/releases).
+- **Portable / MSIX:** download from [Releases](https://github.com/hoangmanhtruong-dev/fileflow-studio/releases).
 - **From source:** see [Build from source](#build-from-source).
 
 > **About Pro.** The Store build has an optional one-time **Pro** add-on that funds development. It unlocks unlimited batch sizes, PDF security and watermarking, Office conversion, workflows, watch folders and the full CLI. All of the source code, including the Pro features, is in this repository under Apache-2.0. Single-file operations, rename, undo and the Explorer menu are free.
@@ -94,7 +94,7 @@ Run `bfr --help` for the full list. Exit codes: `0` success, `1` bad arguments, 
 ### Build, run, test
 
 ```powershell
-git clone https://github.com/mtruongforwork/fileflow-studio.git
+git clone https://github.com/hoangmanhtruong-dev/fileflow-studio.git
 cd fileflow-studio
 
 dotnet build BatchFileRenamer.sln -c Release
@@ -163,7 +163,7 @@ These limits are enforced by `tests/BFR.PerfGate` on every CI run (reference mac
 Contributions of any size are welcome: bug reports, translations, docs, tests and code.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
-2. Look for issues labelled [`good first issue`](https://github.com/mtruongforwork/fileflow-studio/labels/good%20first%20issue) or [`help wanted`](https://github.com/mtruongforwork/fileflow-studio/labels/help%20wanted).
+2. Look for issues labelled [`good first issue`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/good%20first%20issue) or [`help wanted`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/help%20wanted).
 3. For anything larger than a bug fix, open an issue to discuss it before you start.
 
 Found a security problem? Do **not** open a public issue. See [SECURITY.md](SECURITY.md).
@@ -179,5 +179,5 @@ Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [thir
 The name "FileFlow Studio" and its logo are not covered by the license. If you publish a fork, please give it a different name and icon.
 
 <div align="center">
-<sub>Made in Vietnam by MTD Studio and <a href="https://github.com/mtruongforwork/fileflow-studio/graphs/contributors">contributors</a>.</sub>
+<sub>Made in Vietnam by MTD Studio and <a href="https://github.com/hoangmanhtruong-dev/fileflow-studio/graphs/contributors">contributors</a>.</sub>
 </div>

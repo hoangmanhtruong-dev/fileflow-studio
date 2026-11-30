@@ -23,7 +23,7 @@
 - [x] Đã nâng đồng bộ version lên `3.3.0` (`3.3.0.0`), `VersionConsistencyTests` đạt `4/4`.
 - [x] Đã bổ sung đầy đủ giấy phép bên thứ ba vào `docs/THIRD_PARTY_NOTICES.md`.
 - [x] Đã chạy **Soak 20 phút** (PASS: 50 mẫu, 235 thao tác, 9 vòng Áp dụng/Hoàn tác toàn vẹn, UIA p50 `0 ms`, p95 `1 ms`).
-- [ ] **Đẩy `docs/privacy.html` mới (ngày 26/11/2026)** lên `https://mtruongforwork.github.io/fileflow-studio/privacy.html` và kiểm tra bằng tab ẩn danh.
+- [ ] **Đẩy `docs/privacy.html` mới (ngày 26/11/2026)** lên `https://hoangmanhtruong-dev.github.io/fileflow-studio/privacy.html` và kiểm tra bằng tab ẩn danh.
 - [ ] **Xoá hết 2 gói `BatchFileRenamer-3.2.0.msix` cũ** trong tab `Packages` của Submission 5 rồi upload `artifacts/BatchFileRenamer-3.3.0.msix`.
 - [ ] *(Khuyên làm)* Cài thử MSIX + chạy Windows App Certification Kit (WACK) trên máy.
 
@@ -38,9 +38,9 @@
 
 | Ô nhập | Nội dung |
 | :--- | :--- |
-| **Privacy policy URL** | `https://mtruongforwork.github.io/fileflow-studio/privacy.html` |
-| **Website (tuỳ chọn)** | `https://github.com/mtruongforwork/BFR-MTD-Studio` *(hoặc repo public `fileflow-studio` mới)* |
-| **Support contact info** | `https://github.com/mtruongforwork/BFR-MTD-Studio/issues` *(hoặc email hỗ trợ)* |
+| **Privacy policy URL** | `https://hoangmanhtruong-dev.github.io/fileflow-studio/privacy.html` |
+| **Website (tuỳ chọn)** | `https://github.com/hoangmanhtruong-dev/fileflow-studio` *(hoặc repo public `fileflow-studio` mới)* |
+| **Support contact info** | `https://github.com/hoangmanhtruong-dev/fileflow-studio/issues` *(hoặc email hỗ trợ)* |
 
 ---
 

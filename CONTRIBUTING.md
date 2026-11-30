@@ -9,7 +9,7 @@ By taking part you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Report a bug.** Open an issue with the *Bug report* template. Include your Windows version, the app version (Settings → About), steps to reproduce, and the log if there is one (`%LocalAppData%\BatchFileRenamer\logs`). Remove anything private before you post it.
 - **Suggest a feature.** Use the *Feature request* template and describe the problem before the solution.
 - **Translate.** UI strings are in `src/BFR.App/Resources/Strings.<lang>.xaml` (`en`, `vi`, `fr`, `zh-Hans`). Fixes to existing languages and new languages are both welcome.
-- **Write code or tests.** Look for [`good first issue`](https://github.com/mtruongforwork/fileflow-studio/labels/good%20first%20issue) and [`help wanted`](https://github.com/mtruongforwork/fileflow-studio/labels/help%20wanted).
+- **Write code or tests.** Look for [`good first issue`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/good%20first%20issue) and [`help wanted`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/help%20wanted).
 
 For anything larger than a small fix, please **open an issue first** so we can agree on the approach before you put time into it.
 

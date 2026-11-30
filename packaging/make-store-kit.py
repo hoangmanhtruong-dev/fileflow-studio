@@ -11,9 +11,9 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'docs' / 'store-submission' / 'index.html'
-PRIVACY_URL = 'https://mtruongforwork.github.io/fileflow-studio/privacy.html'
-ISSUES_URL = 'https://github.com/mtruongforwork/BFR-MTD-Studio/issues'
-SITE_URL = 'https://github.com/mtruongforwork/BFR-MTD-Studio'
+PRIVACY_URL = 'https://hoangmanhtruong-dev.github.io/fileflow-studio/privacy.html'
+ISSUES_URL = 'https://github.com/hoangmanhtruong-dev/fileflow-studio/issues'
+SITE_URL = 'https://github.com/hoangmanhtruong-dev/fileflow-studio'
 
 
 def read(rel):

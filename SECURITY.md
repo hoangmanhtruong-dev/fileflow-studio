@@ -13,7 +13,7 @@ FileFlow Studio renames, rewrites and deletes files, opens untrusted PDFs and Of
 
 **Please do not open a public issue for security problems.**
 
-Report them privately through [GitHub Security Advisories](https://github.com/mtruongforwork/fileflow-studio/security/advisories/new). Please include:
+Report them privately through [GitHub Security Advisories](https://github.com/hoangmanhtruong-dev/fileflow-studio/security/advisories/new). Please include:
 
 - the affected version and how it was installed (Store, MSIX or portable)
 - steps to reproduce, or a proof-of-concept file

@@ -28,7 +28,7 @@ This Code of Conduct applies in all project spaces (issues, pull requests, discu
 
 ## Enforcement
 
-Report unacceptable behaviour privately to the maintainers using **[GitHub's private reporting](https://github.com/mtruongforwork/fileflow-studio/security/advisories/new)** (select "Code of Conduct" in the title), or by contacting a maintainer directly. All reports will be reviewed promptly and kept confidential.
+Report unacceptable behaviour privately to the maintainers using **[GitHub's private reporting](https://github.com/hoangmanhtruong-dev/fileflow-studio/security/advisories/new)** (select "Code of Conduct" in the title), or by contacting a maintainer directly. All reports will be reviewed promptly and kept confidential.
 
 Maintainers may remove, edit or reject comments, commits, code, issues and other contributions that don't follow this Code of Conduct. They may also warn, temporarily ban or permanently ban anyone whose behaviour is inappropriate, threatening, offensive or harmful, following the [Contributor Covenant enforcement guidelines](https://www.contributor-covenant.org/version/2/1/code_of_conduct/#enforcement-guidelines).
 

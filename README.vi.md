@@ -6,7 +6,7 @@
 
 **Bộ công cụ xử lý tệp và tài liệu ngoại tuyến cho Windows: đổi tên hàng loạt, PDF, Office, OCR và ảnh, thao tác nào cũng hoàn tác được.**
 
-[![CI](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/mtruongforwork/fileflow-studio/actions/workflows/ci.yml)
+[![CI](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangmanhtruong-dev/fileflow-studio/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white)](#yêu-cầu)
@@ -44,7 +44,7 @@ FileFlow Studio (trước đây là **BFR – Batch File Renamer**) khởi đầ
 ## Cài đặt
 
 - **Microsoft Store:** [FileFlow Studio](https://apps.microsoft.com/detail/MTDStudio.BFR-BatchFileRenamer). Đây là cách dễ nhất để có bản đã ký và tự cập nhật.
-- **Bản portable / MSIX:** tải ở [Releases](https://github.com/mtruongforwork/fileflow-studio/releases).
+- **Bản portable / MSIX:** tải ở [Releases](https://github.com/hoangmanhtruong-dev/fileflow-studio/releases).
 - **Từ mã nguồn:** xem [Build từ mã nguồn](#build-từ-mã-nguồn).
 
 > **Về bản Pro.** Bản trên Store có add-on **Pro** mua một lần (không bắt buộc) để nuôi dự án. Pro mở khoá xử lý hàng loạt không giới hạn, bảo mật và hình mờ PDF, chuyển đổi Office, workflow, theo dõi thư mục và CLI đầy đủ. Toàn bộ mã nguồn, kể cả phần Pro, nằm trong repo này theo giấy phép Apache-2.0. Thao tác trên một tệp, đổi tên, hoàn tác và menu Explorer đều miễn phí.
@@ -81,7 +81,7 @@ Chạy `bfr --help` để xem đủ lệnh. Mã thoát: `0` thành công, `1` sa
 ### Build, chạy, test
 
 ```powershell
-git clone https://github.com/mtruongforwork/fileflow-studio.git
+git clone https://github.com/hoangmanhtruong-dev/fileflow-studio.git
 cd fileflow-studio
 
 dotnet build BatchFileRenamer.sln -c Release
@@ -124,7 +124,7 @@ Sơ đồ kiến trúc và bảng hiệu năng có trong [README tiếng Anh](RE
 Mọi đóng góp đều được hoan nghênh: báo lỗi, dịch thuật, tài liệu, test và code.
 
 1. Đọc [CONTRIBUTING.md](CONTRIBUTING.md) và [Quy tắc ứng xử](CODE_OF_CONDUCT.md).
-2. Tìm issue gắn nhãn [`good first issue`](https://github.com/mtruongforwork/fileflow-studio/labels/good%20first%20issue) hoặc [`help wanted`](https://github.com/mtruongforwork/fileflow-studio/labels/help%20wanted).
+2. Tìm issue gắn nhãn [`good first issue`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/good%20first%20issue) hoặc [`help wanted`](https://github.com/hoangmanhtruong-dev/fileflow-studio/labels/help%20wanted).
 3. Với thay đổi lớn hơn một bản sửa lỗi, hãy mở issue để bàn trước khi bắt tay làm.
 
 Issue và PR viết bằng tiếng Việt hay tiếng Anh đều được.
@@ -142,5 +142,5 @@ Phát hành theo [Apache License 2.0](LICENSE). Xem [NOTICE](NOTICE) và [thông
 Tên "FileFlow Studio" và logo không nằm trong phạm vi giấy phép. Nếu bạn phát hành bản fork, hãy dùng tên và biểu tượng khác.
 
 <div align="center">
-<sub>Làm tại Việt Nam bởi MTD Studio và <a href="https://github.com/mtruongforwork/fileflow-studio/graphs/contributors">những người đóng góp</a>.</sub>
+<sub>Làm tại Việt Nam bởi MTD Studio và <a href="https://github.com/hoangmanhtruong-dev/fileflow-studio/graphs/contributors">những người đóng góp</a>.</sub>
 </div>

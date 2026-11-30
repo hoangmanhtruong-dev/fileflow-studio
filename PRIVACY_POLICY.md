@@ -4,7 +4,7 @@
 **Ứng dụng / Application:** FileFlow Studio (trước đây là / formerly BFR - Batch File Renamer)
 **Nhà phát triển / Developer:** MTD Studio
 
-> Bản HTML công khai: [https://mtruongforwork.github.io/fileflow-studio/privacy.html](https://mtruongforwork.github.io/fileflow-studio/privacy.html).
+> Bản HTML công khai: [https://hoangmanhtruong-dev.github.io/fileflow-studio/privacy.html](https://hoangmanhtruong-dev.github.io/fileflow-studio/privacy.html).
 
 ---
 
@@ -89,7 +89,7 @@ Bản mới được công bố tại trang này kèm ngày có hiệu lực m�
 
 ### 15. Liên hệ
 
-Câu hỏi về quyền riêng tư: mở issue tại https://github.com/mtruongforwork/BFR-MTD-Studio/issues hoặc dùng địa chỉ liên hệ trên trang Store của ứng dụng.
+Câu hỏi về quyền riêng tư: mở issue tại https://github.com/hoangmanhtruong-dev/fileflow-studio/issues hoặc dùng địa chỉ liên hệ trên trang Store của ứng dụng.
 
 ---
 
@@ -174,4 +174,4 @@ A new version will be published on this page with a new effective date.
 
 ### 15. Contact
 
-Privacy questions: open an issue at https://github.com/mtruongforwork/BFR-MTD-Studio/issues or use the contact address on the app’s Store listing.
+Privacy questions: open an issue at https://github.com/hoangmanhtruong-dev/fileflow-studio/issues or use the contact address on the app’s Store listing.

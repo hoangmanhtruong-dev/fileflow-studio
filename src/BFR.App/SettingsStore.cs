@@ -17,7 +17,7 @@ public sealed class AppSettings
     public bool CheckForUpdates { get; set; } = false;
 
     /// <summary>Nguồn cập nhật mặc định: bản phát hành mới nhất trên GitHub của dự án.</summary>
-    public const string DefaultUpdateFeedUrl = "https://api.github.com/repos/mtruongforwork/fileflow-studio/releases/latest";
+    public const string DefaultUpdateFeedUrl = "https://api.github.com/repos/hoangmanhtruong-dev/fileflow-studio/releases/latest";
 
     /// <summary>URL nguồn kiểm tra phiên bản (API latest release của GitHub).</summary>
     public string UpdateFeedUrl { get; set; } = DefaultUpdateFeedUrl;
