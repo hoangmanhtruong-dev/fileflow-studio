@@ -62,7 +62,7 @@ Tên Store, tên trong app và ảnh chụp giờ cùng là **FileFlow Studio**.
 ## Bước 3. Notes for certification (dán nguyên khối)
 
 ```text
-FileFlow Studio 3.2.0 (previously listed as BFR - Batch File Renamer) is an update of the same product: a new name, a redesigned interface and bug fixes. No new restricted capabilities, add-ons or price changes. Existing lifetime Pro owners keep Pro.
+FileFlow Studio 3.3.0 (previously listed as BFR - Batch File Renamer) is an update of the same product: a new name, a redesigned interface and bug fixes. No new restricted capabilities, add-ons or price changes. Existing lifetime Pro owners keep Pro.
 
 runFullTrust: this packaged WPF desktop app reads and renames the files and folders the user chooses, processes PDF, Office and image files locally, registers a File Explorer context menu, and ships the bfr.exe command line tool. It runs as a standard user and never requests administrator rights.
 

@@ -94,7 +94,7 @@ LANGS = {
 }
 
 NOTES = between(guide, '```text\n', '```')
-PACKAGE = ROOT / 'artifacts' / 'BatchFileRenamer-3.2.0.msix'
+PACKAGE = ROOT / 'artifacts' / 'BatchFileRenamer-3.3.0.msix'
 SHA = hashlib.sha256(PACKAGE.read_bytes()).hexdigest().upper() if PACKAGE.exists() else '(chưa có gói)'
 
 # ---- kiểm giới hạn của Partner Center trước khi xuất
@@ -182,7 +182,7 @@ addon = ''.join(
 
 page = f'''<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Hồ sơ Store 3.2.0 — FileFlow Studio</title>
+<meta name="color-scheme" content="light dark"><title>Hồ sơ Store 3.3.0 — FileFlow Studio</title>
 <style>
 :root {{ --bg:#f5f6f8; --card:#fff; --text:#16202c; --muted:#5b6877; --line:#d7dee7; --accent:#006adc; --warn:#fff4d6; }}
 @media (prefers-color-scheme: dark) {{ :root {{ --bg:#101419; --card:#19202a; --text:#e8eef6; --muted:#9fadbd; --line:#2c3947; --accent:#4da3ff; --warn:#3a3013; }} }}
@@ -201,7 +201,7 @@ figure code {{ display:block; font-size:12px; color:var(--muted); }} .logos {{ d
 .logos img {{ max-height:150px; }} .label {{ font-weight:600; margin:16px 0 4px; }} nav a {{ margin-right:12px; color:var(--accent); }}
 li {{ margin:4px 0; }}
 </style></head><body><main>
-<h1>Hồ sơ Partner Center — FileFlow Studio 3.2.0</h1>
+<h1>Hồ sơ Partner Center — FileFlow Studio 3.3.0</h1>
 <p>Trang này mở trực tiếp từ ổ đĩa, bấm <b>Copy</b> rồi dán vào Partner Center. Chưa có gì được tải lên.</p>
 <nav><a href="#order">Thứ tự làm</a><a href="#package">Gói</a><a href="#privacy">Quyền riêng tư</a><a href="#listing">Store listing</a><a href="#logos">Logo</a><a href="#notes">Notes</a><a href="#addon">Add-on Pro</a></nav>
 
@@ -214,14 +214,14 @@ li {{ margin:4px 0; }}
 <li>Add-on <code>BFR_PRO_LIFETIME</code> → Update: đổi tiêu đề, mô tả, icon PRO (không đổi Product ID, không đổi giá).</li>
 <li>Pricing, Properties (trừ URL chính sách), Age ratings: giữ nguyên. Bấm <b>Save</b>; chỉ bấm <b>Submit</b> sau khi làm xong mục "Trước khi Submit".</li>
 </ol>
-<div class="warn"><b>Trước khi Submit:</b> cài thử gói trên một máy sạch và chạy Windows App Certification Kit (chưa làm); bổ sung giấy phép ONNX Runtime, Whisper, NAudio và các mô hình tải về vào <code>docs/THIRD_PARTY_NOTICES.md</code> (chưa làm).</div>
+<div class="warn"><b>Trước khi Submit:</b> cài thử gói trên máy và chạy Windows App Certification Kit (WACK). Giấy phép bên thứ ba đã bổ sung vào <code>docs/THIRD_PARTY_NOTICES.md</code>.</div>
 {box('Tên cần giữ', 'FileFlow Studio')}
 </section>
 
 <section id="package"><h2>Gói</h2>
 {box('Tệp tải lên', str(PACKAGE.relative_to(ROOT)))}
 {box('SHA-256', SHA)}
-<p>Phiên bản 3.2.0.0, x64, chưa ký (Store tự ký). Identity Name <code>MTDStudio.BFR-BatchFileRenamer</code>, quyền <code>runFullTrust</code>.</p>
+<p>Phiên bản 3.3.0.0, x64 (Store sẽ tự ký lại khi phát hành). Identity Name <code>MTDStudio.BFR-BatchFileRenamer</code>, quyền <code>runFullTrust</code>.</p>
 </section>
 
 <section id="privacy"><h2>Chính sách quyền riêng tư và liên hệ</h2>

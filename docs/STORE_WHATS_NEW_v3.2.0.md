@@ -4,7 +4,7 @@
 
 BFR - Batch File Renamer is now FileFlow Studio.
 
-FileFlow Studio 3.2 has a completely new, macOS-style interface. Your files, presets, history and Pro license stay as they are.
+FileFlow Studio 3.3 has a completely new, macOS-style interface. Your files, presets, history and Pro license stay as they are.
 
 NEW LOOK
 - Sidebar with every tool, one unified toolbar and a collapsible options panel
@@ -28,7 +28,7 @@ FIXES
 
 BFR - Batch File Renamer nay có tên FileFlow Studio.
 
-FileFlow Studio 3.2 có giao diện hoàn toàn mới theo phong cách ứng dụng macOS. Tệp, preset, lịch sử và giấy phép Pro của bạn giữ nguyên.
+FileFlow Studio 3.3 có giao diện hoàn toàn mới theo phong cách ứng dụng macOS. Tệp, preset, lịch sử và giấy phép Pro của bạn giữ nguyên.
 
 GIAO DIỆN MỚI
 - Thanh bên liệt kê mọi công cụ, một thanh công cụ duy nhất, bảng tuỳ chọn đóng mở được
