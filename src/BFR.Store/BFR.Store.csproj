@@ -12,6 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MetadataExtractor" Version="2.10.0" />
     <ProjectReference Include="..\BFR.Core\BFR.Core.csproj" />
   </ItemGroup>
 
